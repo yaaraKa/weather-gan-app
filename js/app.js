@@ -474,8 +474,8 @@ function renderWeek() {
   const travel = learnTravel();
   const learned = { ...settings, walkMin: travel.walk ?? settings.walkMin, carMin: travel.car ?? undefined };
   const lastDate = [...fc.hours.keys()].pop().slice(0, 10);
-  let html = '';
-  for (let i = 0; i < 7; i++) {
+  let html = '', shown = 0;
+  for (let i = 0; i < 8 && shown < 6; i++) {
     const d = i === 0 ? now : addDays(now.date, i);
     if (!settings.days.includes(d.dow) || d.date > lastDate) continue;
     const day = { date: d.date, dow: d.dow, isToday: i === 0, nowMin: now.min };
@@ -485,20 +485,23 @@ function renderWeek() {
     const pick = makePickup(fc, learned, day, r, toMin(endT.time));
     const [dd, mm] = [d.date.slice(8), d.date.slice(5, 7)];
     const name = i === 0 ? 'היום' : i === 1 ? 'מחר' : `יום ${DAY_NAMES[d.dow]}`;
-    const trip = (p, label, [title, sub], passed) => {
+    const trip = (p, label, [title, sub]) => {
       const o = p.outfit;
-      return `<div class="week-trip" data-kind="${p.kind}"${passed ? ' style="opacity:.5"' : ''}>
+      return `<div class="week-trip" data-kind="${p.kind}">
         <span class="ic">${ICON[p.kind]}</span>
         <b>${label}: ${title}</b>
         <span class="sub">${sub}</span>
         ${o ? `<span class="wear">👕 ${o.temp}° (מרגיש ${o.feels}°): ${o.items.join(' · ')}</span>` : ''}
       </div>`;
     };
+    // Today: show only what's still ahead.
     const dropDone = i === 0 && now.min >= toMin(settings.arrive);
-    const pickDone = i === 0 && now.min >= pick.homeFrom + settings.walkMin;
+    const pickDone = i === 0 && now.min >= pick.homeFrom + learned.walkMin;
+    if (dropDone && pickDone) continue;
+    shown++;
     html += `<div class="week-day"><h3>${name} · ${dd}.${mm}</h3>
-      ${trip(drop, '🌅 בוקר', dropoffText(drop), dropDone)}
-      ${trip(pick, `🏡 איסוף (סיום ${endT.time})`, pickupText(pick), pickDone)}
+      ${dropDone ? '' : trip(drop, '🌅 בוקר', dropoffText(drop))}
+      ${pickDone ? '' : trip(pick, `🏡 איסוף (סיום ${endT.time})`, pickupText(pick))}
     </div>`;
   }
   box.innerHTML = html || '<div class="muted">אין ימי גן בשבוע הקרוב</div>';
