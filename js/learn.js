@@ -10,7 +10,12 @@ export const CHOICES = {
   walk_ok: { label: '🚶 הלכנו, היה בסדר', car: false },
   walk_wet: { label: '🚶 הלכנו ונרטבנו', car: false, wet: true },
   car: { label: '🚗 לקחנו רכב — גשם חזק מדי', car: true },
+  // Went by car (counts for car trip time) but walking would have been fine
+  // (counts as "this rain is walkable" for the car threshold).
+  car_ok: { label: '🚗 לקחנו רכב — אבל היה אפשר ללכת', car: true, wantCar: false },
 };
+// Would you rather have had the car in this rain?
+const wantCar = c => CHOICES[c]?.wantCar ?? !!CHOICES[c]?.car;
 
 export function loadFeedback() {
   try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
@@ -80,7 +85,7 @@ export function removeFeedback(date, trip) {
 // Car threshold that best matches your answers: the rain amount where
 // "we walked" turns into "we took the car". null = not enough answers yet.
 export function learnCarMmH(list = loadFeedback()) {
-  const pts = list.filter(f => f.mmh != null).map(f => ({ mmh: f.mmh, car: CHOICES[f.choice]?.car }));
+  const pts = list.filter(f => f.mmh != null).map(f => ({ mmh: f.mmh, car: wantCar(f.choice) }));
   if (!pts.some(p => p.car)) return null;
   const cands = [...new Set(pts.map(p => p.mmh))].sort((a, b) => a - b);
   let best = null;
