@@ -1,0 +1,1 @@
+This is an App made for our family in order to help us get our kids to the kindergarden on time and not wet. it should connect to our phones (iPhones but can be web apps), and free (no extra chrges beyond this subscription) 

@@ -1,0 +1,259 @@
+import { DEFAULT_SETTINGS, TIMEZONE, MODELS } from './config.js';
+import { getForecast } from './weather.js';
+import { getRadar, drawRadarMap } from './radar.js';
+import { makeDropoff, makePickup, LEVEL, toMin, toHHMM } from './plan.js';
+import { loadPlaces, savePlaces, updatePlaces, walkEstimate, applyLocation, routeLink } from './places.js';
+
+const $ = sel => document.querySelector(sel);
+const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const LEVEL_TEXT = ['יבש', 'אולי', 'גשם', 'גשם חזק', 'גשם קיצוני'];
+const FRIDAY = 5;
+
+// ---------- settings + per-day end-time overrides ----------
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+let settings = { ...DEFAULT_SETTINGS, ...load('settings', {}) };
+let overrides = load('endOverrides', {}); // { 'YYYY-MM-DD': 'HH:MM' }
+let places = loadPlaces();
+applyLocation(places);
+const saveSettings = () => localStorage.setItem('settings', JSON.stringify(settings));
+const saveOverrides = () => localStorage.setItem('endOverrides', JSON.stringify(overrides));
+
+const inCamp = date => settings.campFrom && settings.campTo && date >= settings.campFrom && date <= settings.campTo;
+
+// The gan's end time on a date: a tap override wins, then Friday, then קייטנה dates, then regular.
+function endTime(date, dow) {
+  if (overrides[date]) return { time: overrides[date], why: 'שונה ידנית' };
+  if (dow === FRIDAY) return { time: settings.endFriday, why: 'יום שישי' };
+  if (inCamp(date)) return { time: settings.endCamp, why: 'קייטנה' };
+  return { time: settings.endRegular, why: 'רגיל' };
+}
+
+// ---------- Israel time ----------
+function israelNow() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const date = `${p.year}-${p.month}-${p.day}`;
+  return { date, dow: new Date(`${date}T12:00:00Z`).getUTCDay(), min: Number(p.hour) * 60 + Number(p.minute) };
+}
+
+function addDays(date, n) {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return { date: d.toISOString().slice(0, 10), dow: d.getUTCDay() };
+}
+
+// Next gan day whose trip hasn't finished yet. `doneAt(date, dow)` = minute the trip is over.
+function nextDay(doneAt) {
+  const now = israelNow();
+  for (let i = 0; i <= 7; i++) {
+    const d = i === 0 ? now : addDays(now.date, i);
+    if (!settings.days.includes(d.dow)) continue;
+    if (i === 0 && now.min >= doneAt(d.date, d.dow)) continue;
+    const label = i === 0 ? 'היום' : i === 1 ? 'מחר' : `יום ${DAY_NAMES[d.dow]}`;
+    return { date: d.date, dow: d.dow, isToday: i === 0, nowMin: now.min, label };
+  }
+}
+
+// ---------- rendering ----------
+const ICON = { dry: '✅', maybe: '🌦️', earlier: '⏰', early: '⏰', wait: '⏳', rain: '🧥', car: '🚗' };
+
+function dropoffText(p) {
+  const leave = toHHMM(p.leaveAt);
+  switch (p.kind) {
+    case 'dry': return [`לצאת עד ${leave}`, '🚶 ברגל · בוקר יבש 🙂'];
+    case 'maybe': return [`לצאת עד ${leave}`, '🚶 ברגל · סיכוי קטן לגשם — כיסוי לעגלה בתיק'];
+    case 'earlier': return [`לצאת ב-${leave}`, `🚶 ברגל · ${p.planned - p.leaveAt} דק׳ מוקדם מהרגיל כדי להישאר יבשות` +
+      (p.rainStart ? ` (גשם מ-${toHHMM(p.rainStart)})` : '')];
+    case 'rain': return [`לצאת עד ${leave}`, '🚶 ברגל עם מעילי גשם וכיסוי לעגלה — גשם קל-בינוני'];
+    case 'car': return [`🚗 ברכב היום`, `גשם חזק בזמן ההליכה. לצאת עד ${leave}`];
+  }
+}
+
+function pickupText(p) {
+  const at = toHHMM(p.pickupAt), end = toHHMM(p.endMin), leave = toHHMM(p.leaveAt);
+  switch (p.kind) {
+    case 'dry': return [`איסוף ב-${at}`, `🚶 ברגל · דרך יבשה הביתה 🙂 · לצאת מהבית ב-${leave}`];
+    case 'maybe': return [`איסוף ב-${at}`, `🚶 ברגל · סיכוי קטן לגשם — כיסוי לעגלה · לצאת מהבית ב-${leave}`];
+    case 'wait': return [`לאסוף ב-${at}`, `🚶 ברגל · להגיע ב-${end} ולחכות בגן ${p.pickupAt - p.endMin} דק׳ — הגשם אמור להיחלש`];
+    case 'early': return [`לאסוף מוקדם ב-${at}`, `🚶 ברגל · ${p.endMin - p.pickupAt} דק׳ לפני הסיום כדי להקדים את הגשם · לצאת מהבית ב-${leave}`];
+    case 'rain': return [`איסוף ב-${at}`, `🚶 ברגל עם מעילי גשם וכיסוי לעגלה — גשם קל-בינוני`];
+    case 'car': return [`🚗 ברכב היום`, `גשם חזק בדרך הביתה. סיום ב-${end}`];
+  }
+}
+
+function renderTrip(el, plan, day) {
+  const [title, sub] = plan.trip === 'dropoff' ? dropoffText(plan) : pickupText(plan);
+  el.dataset.kind = plan.kind;
+  el.querySelector('.trip-name').textContent = plan.trip === 'dropoff' ? '🌅 בוקר — לגן' : '🏡 איסוף — הביתה';
+  el.querySelector('.day').textContent = plan.trip === 'dropoff'
+    ? `${day.label} · הגעה עד ${settings.arrive}`
+    : `${day.label} · סיום ${toHHMM(plan.endMin)}`;
+  el.querySelector('.big-icon').textContent = ICON[plan.kind];
+  el.querySelector('.title').textContent = title;
+  el.querySelector('.sub').textContent = sub;
+
+  const tl = el.querySelector('.timeline');
+  tl.innerHTML = '';
+  for (const s of plan.timeline) {
+    const inWalk = s.min + 15 > plan.walkFrom && s.min < plan.walkTo;
+    const d = document.createElement('div');
+    d.className = `slot lvl${s.level}${inWalk ? ' walk' : ''}`;
+    const height = s.level === LEVEL.DRY ? 4 : Math.min(60, 10 + s.mm * 25 + s.level * 6);
+    d.innerHTML = `<div class="bar" style="height:${height}px"></div><div class="t">${toHHMM(s.min)}</div>`;
+    d.title = `${LEVEL_TEXT[s.level]} · ${s.mm.toFixed(1)} מ״מ · ${s.prob}% · ${s.modelsWet}/${s.modelsTotal} מודלים`;
+    tl.appendChild(d);
+  }
+
+  const w = plan.walk;
+  const why = [`בזמן ההליכה (${toHHMM(plan.walkFrom)}): ${LEVEL_TEXT[w.level]}, ${w.mm.toFixed(1)} מ״מ ברבע שעה, סיכוי ${w.prob}%`];
+  if (w.modelsTotal) why.push(`${w.modelsWet} מתוך ${w.modelsTotal} מודלים צופים גשם בשעה הזו`);
+  el.querySelector('.why').innerHTML = why.map(x => `<li>${x}</li>`).join('');
+
+  const link = routeLink(places, plan.trip === 'dropoff');
+  const a = el.querySelector('.route');
+  if (link) { a.href = link; a.hidden = false; }
+
+  const o = plan.outfit;
+  el.querySelector('.temp').textContent = o ? `מה להלביש · ${o.temp}° (מרגיש ${o.feels}°) · רוח ${o.wind} קמ״ש · UV ${o.uv}` : '';
+  el.querySelector('.outfit').innerHTML = o ? o.items.map(i => `<li>${i}</li>`).join('') : '';
+}
+
+// Quick end-time chips on the pickup card: 16:30 / 16:00 / 12:00 for that day.
+function renderEndChips(el, day) {
+  const box = el.querySelector('.end-chips');
+  box.hidden = false;
+  const current = endTime(day.date, day.dow);
+  const options = [...new Set([settings.endRegular, settings.endCamp, settings.endFriday])];
+  box.innerHTML = `<span>סיום ${day.label}:</span>` + options.map(t =>
+    `<button data-t="${t}" class="${t === current.time ? 'on' : ''}">${t}</button>`).join('') +
+    (overrides[day.date] ? '<button data-t="" title="חזרה לברירת המחדל">↺</button>' : '');
+  box.onclick = e => {
+    const t = e.target.dataset?.t;
+    if (t === undefined) return;
+    if (t) overrides[day.date] = t; else delete overrides[day.date];
+    saveOverrides();
+    safeRefresh();
+  };
+}
+
+function renderRadar(radar) {
+  const box = $('#radar-text');
+  if (!radar) { box.textContent = 'המכ״ם לא זמין כרגע'; return; }
+  const age = Math.round((Date.now() - radar.time) / 60000);
+  let text;
+  if (radar.overUs) text = '🌧️ יורד גשם מעלינו עכשיו';
+  else if (radar.nearby) text = `🌦️ גשם במרחק ~${Math.round(radar.distKm)} ק״מ` + (radar.approaching ? ' ומתקרב' : '');
+  else text = '☀️ אין גשם באזור כרגע';
+  box.textContent = `${text} · לפני ${age} דק׳ · משפיע על התחזית רק לשעה הקרובה`;
+  drawRadarMap($('#radar-map'), radar).catch(() => {});
+}
+
+// ---------- main ----------
+let fc = null, radar = null, fetchedAt = 0;
+
+async function refresh(force = true) {
+  $('#status').textContent = 'מעדכן…';
+  if (force || !fc || Date.now() - fetchedAt > 5 * 60 * 1000) {
+    [fc, radar] = await Promise.all([
+      getForecast(),
+      getRadar().catch(err => { console.warn(err); return null; }),
+    ]);
+    fetchedAt = Date.now();
+  }
+
+  // Drop-off is "done" once we should have arrived; pickup once we're home.
+  const dDay = nextDay(() => toMin(settings.arrive));
+  const pDay = nextDay((date, dow) => toMin(endTime(date, dow).time) + settings.pickupWaitMin + settings.pickupMin + settings.walkMin);
+  const drop = makeDropoff(fc, settings, dDay, dDay.isToday ? radar : null);
+  const end = toMin(endTime(pDay.date, pDay.dow).time);
+  const pick = makePickup(fc, settings, pDay, pDay.isToday ? radar : null, end);
+
+  // The trip that comes first goes on top.
+  const dropFirst = dDay.date < pDay.date || (dDay.date === pDay.date);
+  const box = $('#trips');
+  box.innerHTML = '';
+  const tpl = $('#trip-tpl').content;
+  for (const [plan, day] of dropFirst ? [[drop, dDay], [pick, pDay]] : [[pick, pDay], [drop, dDay]]) {
+    const el = tpl.firstElementChild.cloneNode(true);
+    renderTrip(el, plan, day);
+    if (plan.trip === 'pickup') renderEndChips(el, day);
+    box.appendChild(el);
+  }
+  renderRadar(radar);
+  const t = new Intl.DateTimeFormat('he-IL', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit' }).format(new Date(fetchedAt));
+  $('#status').textContent = `עודכן ב-${t}`;
+}
+
+function safeRefresh(force = false) {
+  refresh(force).catch(err => {
+    console.error(err);
+    $('#status').textContent = 'אין חיבור לתחזית — נסו שוב';
+  });
+}
+
+// ---------- settings form ----------
+const FIELDS = ['carFrom', 'arrive', 'walkMin', 'bufferMin', 'earliestShiftMin', 'endRegular', 'endFriday', 'endCamp',
+  'campFrom', 'campTo', 'pickupMin', 'pickupWaitMin', 'pickupEarlyMin'];
+
+function openSettings() {
+  const f = $('#settings-form');
+  for (const k of FIELDS) f[k].value = settings[k];
+  f.querySelectorAll('[name=day]').forEach(cb => { cb.checked = settings.days.includes(Number(cb.value)); });
+  f.home.value = places.home || '';
+  f.gan.value = places.gan || '';
+  showEstimate();
+  $('#settings').showModal();
+}
+
+$('#settings-form').addEventListener('submit', e => {
+  const f = e.target;
+  if (e.submitter?.value !== 'save') return;
+  for (const k of FIELDS) {
+    const def = DEFAULT_SETTINGS[k];
+    const v = f[k].value;
+    settings[k] = typeof def === 'number' ? (v === '' ? def : Number(v)) : (v || (k.startsWith('camp') ? '' : def));
+  }
+  settings.days = [...f.querySelectorAll('[name=day]:checked')].map(cb => Number(cb.value));
+  if (!settings.days.length) settings.days = DEFAULT_SETTINGS.days;
+  saveSettings();
+  const [home, gan] = [f.home.value, f.gan.value];
+  updatePlaces(places, home, gan)
+    .then(p => {
+      places = p; savePlaces(p); applyLocation(p);
+      const missing = [p.home && !p.homePos && 'הבית', p.gan && !p.ganPos && 'הגן'].filter(Boolean);
+      if (missing.length) alert(`לא נמצאה הכתובת של ${missing.join(' ו')} — בדקו את הכתיב`);
+      else if (p.homePos && p.ganPos) {
+        const e = walkEstimate(p);
+        if (e && Math.abs(e.min - settings.walkMin) >= 3 &&
+            confirm(`לפי הכתובות, הליכה עם עגלה ≈ ${e.min} דק׳ (כרגע מוגדר ${settings.walkMin}). לעדכן?`)) {
+          settings.walkMin = e.min; saveSettings();
+        }
+      }
+    })
+    .catch(() => alert('אין חיבור לחיפוש כתובות — נסו שוב מאוחר יותר'))
+    .finally(() => safeRefresh(true));
+});
+
+function showEstimate() {
+  const e = walkEstimate(places);
+  $('#walk-estimate').textContent = e ? `לפי הכתובות: ~${e.km.toFixed(1)} ק״מ, כ-${e.min} דק׳ הליכה עם עגלה` : '';
+}
+
+// Drop overrides for days that have passed.
+const today = israelNow().date;
+for (const d of Object.keys(overrides)) if (d < today) delete overrides[d];
+saveOverrides();
+
+$('#open-settings').addEventListener('click', openSettings);
+$('#refresh').addEventListener('click', () => safeRefresh(true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) safeRefresh(); });
+setInterval(() => safeRefresh(true), 5 * 60 * 1000);
+
+$('#models').textContent = MODELS.map(m => m.name).join(', ');
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+safeRefresh(true);

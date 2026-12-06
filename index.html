@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DryGan</title>
+  <meta name="theme-color" content="#0f3d6e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DryGan">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>DryGan ☂️</h1>
+    <button id="open-settings" class="icon-btn" aria-label="הגדרות">⚙️</button>
+  </header>
+
+  <main>
+    <div id="trips"></div>
+
+    <template id="trip-tpl">
+      <section class="card main-card">
+        <div class="trip-head"><h2 class="trip-name"></h2><span class="day"></span></div>
+        <div class="end-chips" hidden></div>
+        <div class="headline">
+          <span class="big-icon">⏳</span>
+          <div>
+            <div class="title">&nbsp;</div>
+            <div class="sub">&nbsp;</div>
+          </div>
+        </div>
+        <div class="timeline" aria-label="גשם לפי רבעי שעה"></div>
+        <div class="legend">
+          <span><i class="lvl0"></i>יבש</span><span><i class="lvl1"></i>אולי</span>
+          <span><i class="lvl2"></i>גשם</span><span><i class="lvl3"></i>חזק</span>
+          <span><i class="walk-key"></i>הליכה עם הבנות</span>
+        </div>
+        <ul class="why"></ul>
+        <a class="route tiny" target="_blank" rel="noopener" hidden>🗺️ מסלול הליכה במפה</a>
+        <div class="outfit-box">
+          <div class="temp muted"></div>
+          <ul class="outfit"></ul>
+        </div>
+      </section>
+    </template>
+
+    <section class="card">
+      <h2>מכ״ם גשם</h2>
+      <div id="radar-text" class="muted">טוען…</div>
+      <canvas id="radar-map" class="radar-map" aria-label="מפת מכ״ם"></canvas>
+      <div class="tiny">
+        <a href="https://ims.gov.il/he/radar" target="_blank" rel="noopener">מכ״ם השירות המטאורולוגי ↗</a>
+        · מכ״ם: RainViewer · מפה: © OpenStreetMap
+      </div>
+    </section>
+
+    <footer>
+      <button id="refresh" class="link-btn">רענון</button>
+      <span id="status" class="tiny"></span>
+      <div class="tiny">תחזית: Open-Meteo + המודלים <span id="models"></span></div>
+    </footer>
+  </main>
+
+  <dialog id="settings">
+    <form id="settings-form" method="dialog">
+      <h2>הגדרות</h2>
+      <h3>כתובות</h3>
+      <div class="tiny">נשמרות רק בטלפון הזה. משמשות לתחזית מדויקת לבית, להערכת זמן ההליכה ולמסלול במפה.</div>
+      <label>כתובת הבית <input type="text" name="home" placeholder="רחוב ומספר" autocomplete="street-address"></label>
+      <label>כתובת הגן <input type="text" name="gan" placeholder="רחוב ומספר"></label>
+      <div id="walk-estimate" class="tiny"></div>
+      <label>מתי להציע רכב
+        <select name="carFrom">
+          <option value="2">כל גשם</option>
+          <option value="3">גשם חזק (מ-4 מ״מ לשעה)</option>
+          <option value="4">רק גשם קיצוני (מ-8 מ״מ לשעה) או סופה</option>
+        </select>
+      </label>
+      <h3>בוקר</h3>
+      <label>שעת הגעה לגן <input type="time" name="arrive"></label>
+      <label>זמן הליכה עם העגלה (דק׳) <input type="number" name="walkMin" min="1" max="60"></label>
+      <label>זמן יציאה מהבית (דק׳) <input type="number" name="bufferMin" min="0" max="30"></label>
+      <label>כמה מוקדם מוכנים לצאת כדי להימנע מגשם (דק׳) <input type="number" name="earliestShiftMin" min="0" max="60"></label>
+      <h3>איסוף</h3>
+      <label>סיום רגיל (א׳–ה׳) <input type="time" name="endRegular"></label>
+      <label>סיום ביום שישי <input type="time" name="endFriday"></label>
+      <label>סיום בקייטנה <input type="time" name="endCamp"></label>
+      <div class="row2">
+        <label>קייטנה מתאריך <input type="date" name="campFrom"></label>
+        <label>עד תאריך <input type="date" name="campTo"></label>
+      </div>
+      <label>זמן בתוך הגן באיסוף (דק׳) <input type="number" name="pickupMin" min="0" max="30"></label>
+      <label>מוכנים לחכות בגן עד שהגשם ייחלש (דק׳) <input type="number" name="pickupWaitMin" min="0" max="60"></label>
+      <label>מוכנים להגיע מוקדם כדי להקדים את הגשם (דק׳) <input type="number" name="pickupEarlyMin" min="0" max="60"></label>
+      <fieldset>
+        <legend>ימי גן</legend>
+        <label><input type="checkbox" name="day" value="0">א׳</label>
+        <label><input type="checkbox" name="day" value="1">ב׳</label>
+        <label><input type="checkbox" name="day" value="2">ג׳</label>
+        <label><input type="checkbox" name="day" value="3">ד׳</label>
+        <label><input type="checkbox" name="day" value="4">ה׳</label>
+        <label><input type="checkbox" name="day" value="5">ו׳</label>
+        <label><input type="checkbox" name="day" value="6">ש׳</label>
+      </fieldset>
+      <div class="buttons">
+        <button value="cancel" class="link-btn">ביטול</button>
+        <button value="save" class="primary">שמירה</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

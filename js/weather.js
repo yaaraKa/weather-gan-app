@@ -1,0 +1,62 @@
+// Forecast data from Open-Meteo (free, no key).
+import { LOCATION, TIMEZONE, MODELS } from './config.js';
+
+const BASE = 'https://api.open-meteo.com/v1/forecast';
+
+function url(params) {
+  const q = new URLSearchParams({
+    latitude: LOCATION.lat,
+    longitude: LOCATION.lon,
+    timezone: TIMEZONE,
+    forecast_days: 3,
+    ...params,
+  });
+  return `${BASE}?${q}`;
+}
+
+async function getJson(u) {
+  const r = await fetch(u);
+  if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
+  return r.json();
+}
+
+// Returns { slots: Map<"YYYY-MM-DDTHH:MM", mm>, hours: Map<"YYYY-MM-DDTHH:00", {...}> }
+export async function getForecast() {
+  const [main, models] = await Promise.all([
+    getJson(url({
+      minutely_15: 'precipitation',
+      hourly: 'precipitation_probability,precipitation,apparent_temperature,temperature_2m,uv_index,wind_speed_10m,weather_code',
+    })),
+    getJson(url({
+      hourly: 'precipitation',
+      models: MODELS.map(m => m.id).join(','),
+    })).catch(() => null), // second opinions are a bonus
+  ]);
+
+  const slots = new Map();
+  main.minutely_15.time.forEach((t, i) => slots.set(t, main.minutely_15.precipitation[i] ?? 0));
+
+  const h = main.hourly;
+  const hours = new Map();
+  h.time.forEach((t, i) => {
+    const modelMm = {};
+    if (models) {
+      const mi = models.hourly.time.indexOf(t);
+      for (const m of MODELS) {
+        const v = models.hourly[`precipitation_${m.id}`]?.[mi];
+        if (v != null) modelMm[m.id] = v;
+      }
+    }
+    hours.set(t, {
+      prob: h.precipitation_probability[i] ?? 0,
+      mm: h.precipitation[i] ?? 0,
+      feels: h.apparent_temperature[i],
+      temp: h.temperature_2m[i],
+      uv: h.uv_index[i] ?? 0,
+      wind: h.wind_speed_10m[i] ?? 0,
+      code: h.weather_code[i] ?? 0,
+      modelMm,
+    });
+  });
+  return { slots, hours, fetchedAt: Date.now() };
+}
