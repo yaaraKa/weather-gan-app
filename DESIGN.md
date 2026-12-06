@@ -78,77 +78,51 @@ Based on the "feels like" temperature for the walk window, plus rain, wind and U
 
 The rules live in one small config file, so we can change them easily.
 
-### C. Morning notification
-A push notification on both phones at a time we pick (default **07:15**, Sunday to Friday):
+### C. "How was it today?" (learning)
+A small card with three answers for the morning or the pickup:
+- 🚶 We walked, it was fine
+- 🚶 We walked and got wet
+- 🚗 We took the car, the rain was too much
 
-> ☔ Rain at 07:55. Leave by 07:40. Raincoats + stroller cover.
+Each answer is saved with how hard it **really** rained at that time (Open-Meteo's observed-weather archive). From the answers the app learns the rain amount (mm/hour) from which you prefer the car, and uses it from then on. Example: on Sunday 6 Dec 2026 you took the car at 1.4 mm/hour, so the app now suggests the car from 1.4 mm/hour. "Walked and got wet" answers are counted, and the app reminds you to look at the radar if it keeps happening.
 
-A second one in the afternoon, ~45 minutes before the end time (15:45 / 15:15 / 11:15), about the walk home.
-
-Tapping it opens the app on the main screen.
+### D. Sharing between the two of us
+Everything (settings, addresses, learning) is saved **only on the phone**. Friends who open the app get their own clean copy.
+To copy your setup to your partner's phone: Settings → 📤 share. It sends a link (e.g. on WhatsApp); opening it on the other phone copies everything. The data is in the part of the link after `#`, which browsers never send to any server.
 
 ---
 
-## 2. How it's built (all free)
+## 2. How it's built (all free, no servers)
 
 ```
- iPhone (yours)  ┐                       ┌──> Open-Meteo weather API (free, no key)
- iPhone (his)    ┼─ PWA on Home Screen ──┤
-                 ┘   (Cloudflare Pages)  └──> Cloudflare Worker ──> push notification
-                                              (runs every morning)      to both phones
+ iPhone / Android ── web app on the Home Screen (GitHub Pages)
+                        ├──> Open-Meteo forecast + archive (free, no key)
+                        ├──> RainViewer radar (free, no key)
+                        └──> OpenStreetMap address lookup (only when you save addresses)
 ```
 
 | Part | Choice | Why |
 |---|---|---|
-| App | **PWA** (web app added to the iPhone Home Screen) | Works like an app, no App Store and no $99/year Apple developer fee |
-| Code | Plain HTML/CSS/TypeScript built with **Vite** | Small, fast, easy to change |
-| Hosting | **Cloudflare Pages** (free) | Works with a **private** GitHub repo. GitHub Pages on a private repo needs a paid plan. |
-| Weather | **Open-Meteo** | Free, no API key, 15-minute rain steps, Israel time zone |
-| Notifications | **Web Push** from a **Cloudflare Worker** with a cron trigger (free tier) | iPhones get push from Home Screen web apps on iOS 16.4+ |
-| Storage | **Cloudflare KV** (free) | Holds our two phones' push subscriptions and the settings |
+| App | **Web app (PWA)** added to the Home Screen | Works on iPhone and Android, no App Store |
+| Code | Plain HTML/CSS/JavaScript, no build step | Small and easy to change |
+| Hosting | **GitHub Pages** from the public repo | Free, no extra account. No personal data in the repo. |
+| Data | `localStorage` on each phone | No server, nothing to run or pay for |
 
-**Location:** for the weather we use the general Givatayim coordinates (≈ 32.072, 34.811). Rain doesn't differ between two nearby streets, so no exact address is in the app.
+**Addresses** are typed into Settings and saved only on the phone. They make the weather and radar point at your home, give a walking-time estimate, and add a "walking route" map link. Without them the app uses the center of Givatayim.
 
-**Time zone/DST:** the cron runs every 15 minutes between 04:00 and 06:00 UTC and checks the Israel local time in code, so summer/winter time just works.
-
-**Accuracy: three sources combined**
-
-Being right matters most, so the app doesn't trust a single forecast:
-
-1. **Main forecast:** Open-Meteo `minutely_15=precipitation` (mm per 15 min) and hourly rain probability, temperature, UV and wind.
-2. **Second opinions from five weather models** (ECMWF, ICON, GFS, Météo-France, UK Met Office). The app shows how many of the five expect rain at that hour ("4 of 5 models: rain").
-3. **Rain radar** (RainViewer, free, updated every 10 minutes): is it raining over Givatayim right now, is rain within ~25 km, and is it getting closer than 30 minutes ago? Radar beats any forecast for the next ~30–45 minutes, so close to departure it overrides the models.
-
-Slot levels:
-- **Maybe:** probability 30–59%, or 1–2 of the 5 models expect rain
-- **Rain:** ≥ 0.1 mm in the slot, or probability ≥ 60%, or ≥ 3 models, or radar shows rain over us now
-- **Heavy:** ≥ 1 mm in 15 minutes
-- **Extreme:** ≥ 2 mm in 15 minutes (≈ 8 mm/hour) or a thunderstorm forecast
-
-Lesson from Sunday 6 Dec 2026: the forecast models showed 0 mm for 07:00–08:00, while the observed rain was 1.4–3.7 mm/hour. Forecasts can miss showers completely, which is why the radar check close to leaving time matters most.
-
-Limits: RainViewer gives past radar frames only (no future frames), so "is it coming toward us" is an estimate from the last 30 minutes. The Israel Meteorological Service radar is the most precise source for Israel but has no free open API; the app links to it for a manual look.
-
----
+**Time zone/DST:** times are computed in Asia/Jerusalem, so summer/winter time just works.
 
 ## 3. Build plan
 
-| Phase | What | Result |
+| Phase | What | Status |
 |---|---|---|
-| **1** | Morning + pickup cards: leave-by, rain timeline, radar check, outfit tips, end-time chips, Settings (Hebrew) | Usable app on both phones, you check it yourselves |
-| **2** | Cloudflare Worker + Web Push morning notification | The app tells *you* every morning |
-| **3** (maybe) | Skip notifications on holidays/gan closures (free Hebcal calendar), Friday different time, "who's taking them today", checklist | Extras |
+| **1** | Morning + pickup cards, rain timeline, radar, outfit, walk/car, addresses, learning, share link | ✅ done |
+| Later, maybe | Notifications (needs a small always-on service, so it's on hold), live sync between the two phones (same), holidays/gan closures (Hebcal), walk-time learning | ⏸ on hold: no servers for now |
 
-**Works on Android too.** It's a normal web app: on Android, open the link in Chrome → menu → **Add to Home screen** (or "Install app"). Notifications work on Android as well, even more easily than on iPhone.
-
-**Setup we'll need once (free):**
-1. A free Cloudflare account (you sign up; I'll guide you step by step).
-2. On each iPhone: open the app link in Safari → Share → **Add to Home Screen** → open it → allow notifications.
-
----
+**On each phone:** open the link in Safari (iPhone) or Chrome (Android) → Share / ⋮ → **Add to Home Screen**.
 
 ## 4. Decisions
 - Walk 12 min, buffer 3 min, arrive 08:00, Sunday to Friday
 - Pickup: 16:30 regular, 16:00 קייטנה, 12:00 Friday
-- Notification at 07:15
+- No notifications or servers for now
 - Hebrew UI

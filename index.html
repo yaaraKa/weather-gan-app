@@ -48,6 +48,17 @@
       </section>
     </template>
 
+    <section class="card" id="feedback-card">
+      <h2>איך היה היום?</h2>
+      <div class="tiny">התשובות מלמדות את האפליקציה מתי אתם מעדיפים רכב.</div>
+      <div class="seg" id="fb-trip">
+        <button data-trip="dropoff" class="on">🌅 בוקר</button>
+        <button data-trip="pickup">🏡 איסוף</button>
+      </div>
+      <div class="fb-choices" id="fb-choices"></div>
+      <div id="fb-status" class="muted"></div>
+    </section>
+
     <section class="card">
       <h2>מכ״ם גשם</h2>
       <div id="radar-text" class="muted">טוען…</div>
@@ -73,13 +84,8 @@
       <label>כתובת הבית <input type="text" name="home" placeholder="רחוב ומספר" autocomplete="street-address"></label>
       <label>כתובת הגן <input type="text" name="gan" placeholder="רחוב ומספר"></label>
       <div id="walk-estimate" class="tiny"></div>
-      <label>מתי להציע רכב
-        <select name="carFrom">
-          <option value="2">כל גשם</option>
-          <option value="3">גשם חזק (מ-4 מ״מ לשעה)</option>
-          <option value="4">רק גשם קיצוני (מ-8 מ״מ לשעה) או סופה</option>
-        </select>
-      </label>
+      <label>להציע רכב מגשם של (מ״מ לשעה) <input type="number" name="carMmH" min="0.2" max="20" step="0.1"></label>
+      <div id="learned" class="tiny"></div>
       <h3>בוקר</h3>
       <label>שעת הגעה לגן <input type="time" name="arrive"></label>
       <label>זמן הליכה עם העגלה (דק׳) <input type="number" name="walkMin" min="1" max="60"></label>
@@ -106,6 +112,9 @@
         <label><input type="checkbox" name="day" value="5">ו׳</label>
         <label><input type="checkbox" name="day" value="6">ש׳</label>
       </fieldset>
+      <h3>שיתוף</h3>
+      <button type="button" id="share" class="link-btn">📤 לשלוח את ההגדרות לטלפון של בן/בת הזוג</button>
+      <div class="tiny">שולח קישור עם ההגדרות, הכתובות והלמידה. פותחים אותו בטלפון השני והכול מועתק.</div>
       <div class="buttons">
         <button value="cancel" class="link-btn">ביטול</button>
         <button value="save" class="primary">שמירה</button>

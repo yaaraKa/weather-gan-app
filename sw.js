@@ -1,7 +1,7 @@
 // App shell offline cache. Weather/radar always come from the network.
-const CACHE = 'drygan-v2';
+const CACHE = 'drygan-v3';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/config.js', 'js/weather.js',
-  'js/radar.js', 'js/plan.js', 'js/places.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+  'js/radar.js', 'js/plan.js', 'js/places.js', 'js/learn.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));

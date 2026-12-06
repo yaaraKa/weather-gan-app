@@ -3,6 +3,24 @@ import { getForecast } from './weather.js';
 import { getRadar, drawRadarMap } from './radar.js';
 import { makeDropoff, makePickup, LEVEL, toMin, toHHMM } from './plan.js';
 import { loadPlaces, savePlaces, updatePlaces, walkEstimate, applyLocation, routeLink } from './places.js';
+import { CHOICES, loadFeedback, addFeedback, removeFeedback, learnCarMmH, wetSurprises } from './learn.js';
+
+// ---------- import from a partner's share link (#import=...) ----------
+const enc = obj => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(obj))))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const dec = str => JSON.parse(new TextDecoder().decode(Uint8Array.from(
+  atob(str.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+if (location.hash.startsWith('#import=')) {
+  try {
+    const data = dec(location.hash.slice(8));
+    if (confirm('לייבא את ההגדרות, הכתובות והלמידה מהקישור? זה יחליף את מה שיש בטלפון הזה.')) {
+      for (const k of ['settings', 'places', 'feedback', 'endOverrides']) {
+        if (data[k] !== undefined) localStorage.setItem(k, JSON.stringify(data[k]));
+      }
+    }
+  } catch { alert('הקישור לא תקין'); }
+  history.replaceState(null, '', location.pathname);
+}
 
 const $ = sel => document.querySelector(sel);
 const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
@@ -196,13 +214,15 @@ function safeRefresh(force = false) {
 }
 
 // ---------- settings form ----------
-const FIELDS = ['carFrom', 'arrive', 'walkMin', 'bufferMin', 'earliestShiftMin', 'endRegular', 'endFriday', 'endCamp',
+const FIELDS = ['carMmH', 'arrive', 'walkMin', 'bufferMin', 'earliestShiftMin', 'endRegular', 'endFriday', 'endCamp',
   'campFrom', 'campTo', 'pickupMin', 'pickupWaitMin', 'pickupEarlyMin'];
 
 function openSettings() {
   const f = $('#settings-form');
   for (const k of FIELDS) f[k].value = settings[k];
   f.querySelectorAll('[name=day]').forEach(cb => { cb.checked = settings.days.includes(Number(cb.value)); });
+  const n = loadFeedback().length;
+  $('#learned').textContent = n ? `נלמד מ-${n} תשובות ב״איך היה היום?״` : 'יתעדכן לבד לפי התשובות ב״איך היה היום?״';
   f.home.value = places.home || '';
   f.gan.value = places.gan || '';
   showEstimate();
@@ -247,6 +267,70 @@ function showEstimate() {
 const today = israelNow().date;
 for (const d of Object.keys(overrides)) if (d < today) delete overrides[d];
 saveOverrides();
+
+// ---------- "how was it today?" ----------
+let fbTrip = 'dropoff';
+
+function fbMinute(trip) {
+  const now = israelNow();
+  if (trip === 'dropoff') return toMin(settings.arrive) - settings.walkMin - settings.bufferMin;
+  return toMin(endTime(now.date, now.dow).time) + settings.pickupMin;
+}
+
+function renderFeedback() {
+  const today = israelNow().date;
+  const mine = loadFeedback().find(f => f.date === today && f.trip === fbTrip);
+  document.querySelectorAll('#fb-trip button').forEach(b => b.classList.toggle('on', b.dataset.trip === fbTrip));
+  $('#fb-choices').innerHTML = Object.entries(CHOICES).map(([k, c]) =>
+    `<button data-choice="${k}" class="${mine?.choice === k ? 'on' : ''}">${c.label}</button>`).join('');
+  const learned = learnCarMmH();
+  const parts = [];
+  if (mine) parts.push(`נשמר ✓ · גשם בפועל באותה שעה: ${mine.mmh == null ? 'לא ידוע' : mine.mmh.toFixed(1) + ' מ״מ לשעה'}` +
+    ` · <button class="link-btn" id="fb-undo">ביטול</button>`);
+  if (learned != null) parts.push(`למדנו: רכב מגשם של ${learned} מ״מ לשעה ומעלה`);
+  const wet = wetSurprises();
+  if (wet) parts.push(`נרטבתם ${wet} פעמים בלי אזהרה — כדאי להסתכל על המכ״ם לפני היציאה`);
+  $('#fb-status').innerHTML = parts.join('<br>');
+  $('#fb-undo')?.addEventListener('click', () => { removeFeedback(today, fbTrip); afterLearn(); });
+}
+
+function afterLearn() {
+  const learned = learnCarMmH();
+  if (learned != null && learned !== settings.carMmH) { settings.carMmH = learned; saveSettings(); }
+  renderFeedback();
+  safeRefresh();
+}
+
+$('#fb-trip').addEventListener('click', e => {
+  if (!e.target.dataset.trip) return;
+  fbTrip = e.target.dataset.trip;
+  renderFeedback();
+});
+
+$('#fb-choices').addEventListener('click', async e => {
+  const choice = e.target.closest('button')?.dataset.choice;
+  if (!choice) return;
+  $('#fb-status').textContent = 'שומר ובודק כמה ירד גשם…';
+  const now = israelNow();
+  const minute = fbMinute(fbTrip);
+  await addFeedback({ date: now.date, trip: fbTrip, minute, choice,
+    radarOverUs: !!radar?.overUs && Math.abs(now.min - minute) <= 45 });
+  afterLearn();
+});
+
+// Pickup answers make sense in the afternoon.
+if (israelNow().min >= 12 * 60) fbTrip = 'pickup';
+renderFeedback();
+
+// ---------- share with partner ----------
+$('#share').addEventListener('click', async () => {
+  const data = { settings, places, feedback: loadFeedback(), endOverrides: overrides };
+  const url = `${location.origin}${location.pathname}#import=${enc(data)}`;
+  try {
+    if (navigator.share) await navigator.share({ title: 'DryGan', text: 'ההגדרות שלנו ב-DryGan', url });
+    else { await navigator.clipboard.writeText(url); alert('הקישור הועתק — שלחו אותו בוואטסאפ'); }
+  } catch { /* cancelled */ }
+});
 
 $('#open-settings').addEventListener('click', openSettings);
 $('#refresh').addEventListener('click', () => safeRefresh(true));

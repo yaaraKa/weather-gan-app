@@ -30,7 +30,8 @@ export function rateSlot(fc, date, min, ctx = {}) {
     else if (r.nearby && r.approaching && level < LEVEL.MAYBE) level = LEVEL.MAYBE;
     else if (!r.nearby && ctx.minutesAhead <= 20 && level === LEVEL.RAIN && mm < RAIN.heavyMm) level = LEVEL.MAYBE;
   }
-  return { level, mm, prob: h.prob, modelsWet, modelsTotal };
+  const mmh = Math.max(mm * 4, h.mm ?? 0); // rain rate, mm per hour
+  return { level, mm, mmh, prob: h.prob, modelsWet, modelsTotal, storm: h.code >= 95 };
 }
 
 // The whole walk: worst slot between leaving and arriving.
@@ -38,7 +39,9 @@ function rateWalk(fc, date, leave, walkMin, ctxFor) {
   let worst = null;
   for (let t = Math.floor(leave / 15) * 15; t < leave + walkMin; t += 15) {
     const s = rateSlot(fc, date, t, ctxFor(t));
-    if (!worst || s.level > worst.level) worst = s;
+    if (!worst || s.level > worst.level) worst = { ...s };
+    worst.maxMmh = Math.max(worst.maxMmh ?? 0, s.mmh);
+    worst.storm = worst.storm || s.storm;
   }
   return worst;
 }
@@ -51,7 +54,10 @@ function timelineAround(fc, date, from, to, ctxFor) {
   return out;
 }
 
-const finalKind = (lvl, settings) => lvl >= settings.carFrom ? 'car' : 'rain';
+// Car when the rain during the walk is at least your car threshold (learned from
+// your answers), or a thunderstorm.
+const carMmH = settings => settings.carMmH;
+const finalKind = (walk, settings) => (walk.storm || walk.maxMmh >= carMmH(settings)) ? 'car' : 'rain';
 
 /**
  * Morning: home → gan with the twins.
@@ -78,7 +84,7 @@ export function makeDropoff(fc, settings, day, radar) {
       if (rateWalk(fc, day.date, t, settings.walkMin, ctxFor).level <= LEVEL.MAYBE) { found = t; break; }
     }
     if (found !== null) { kind = 'earlier'; leaveAt = found; }
-    else kind = finalKind(walk.level, settings);
+    else kind = finalKind(walk, settings);
   }
   const firstWet = timeline.find(s => s.min >= leaveAt - 15 && s.level >= LEVEL.RAIN);
 
@@ -116,7 +122,7 @@ export function makePickup(fc, settings, day, radar, endMin) {
       }
     }
     if (found !== null) { kind = found > endMin ? 'wait' : 'early'; pickupAt = found; }
-    else kind = finalKind(walk.level, settings);
+    else kind = finalKind(walk, settings);
   }
   const homeFrom = pickupAt + settings.pickupMin;
   const firstWet = timeline.find(s => s.min >= homeFrom - 15 && s.level >= LEVEL.RAIN);

@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS = {
   earliestShiftMin: 30, // how much earlier we're willing to leave to stay dry
   days: [0, 1, 2, 3, 4, 5], // Sunday=0 … Friday=5
   notifyAt: '07:15',   // phase 2
-  carFrom: 3,          // suggest the car from this rain level: 2 rain, 3 heavy (≥4 mm/h), 4 extreme (≥8 mm/h)
+  carMmH: 4,           // suggest the car from this much rain (mm/hour); "how was it" answers adjust it
 
   // Pickup
   endRegular: '16:30', // Sunday–Thursday

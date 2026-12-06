@@ -76,3 +76,10 @@ h3 { margin: 6px 0 0; font-size: 15px; color: var(--accent); }
 #settings-form input[type=date] { font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #8886; background: transparent; color: inherit; }
 .route { display: inline-block; margin-top: 8px; color: var(--accent); }
 .route[hidden] { display: none; }
+.seg { display: inline-flex; border: 1px solid #8886; border-radius: 10px; overflow: hidden; margin: 10px 0; }
+.seg button { background: transparent; color: inherit; border: 0; padding: 6px 14px; font-size: 15px; cursor: pointer; }
+.seg button.on { background: var(--accent); color: var(--card); }
+.fb-choices { display: grid; gap: 8px; }
+.fb-choices button { text-align: start; background: color-mix(in srgb, var(--accent) 8%, transparent); color: inherit; border: 1px solid #8884; border-radius: 12px; padding: 10px 12px; font-size: 16px; cursor: pointer; }
+.fb-choices button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); font-weight: 600; }
+#fb-status { margin-top: 8px; }
