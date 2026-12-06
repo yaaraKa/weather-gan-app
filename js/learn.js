@@ -50,27 +50,25 @@ export async function addFeedback({ date, trip, minute, choice, radarOverUs }) {
   return list;
 }
 
-// "We arrived N minutes late" for that day's trip (0 = on time).
-export function setLate(date, trip, lateMin) {
+// "We left home at … and arrived at …" (minutes since midnight) for that day's trip.
+export function setTimes(date, trip, leftAt, arrivedAt) {
   const list = loadFeedback();
   const f = list.find(x => x.date === date && x.trip === trip);
   if (!f) return false;
-  f.lateMin = lateMin;
+  Object.assign(f, { leftAt, arrivedAt });
   saveFeedback(list);
   return true;
 }
 
-// Extra minutes to leave earlier, learned separately for walk days and car days:
-// the average lateness of the last 5 answers of that kind (on time counts as 0).
-export function learnExtra(list = loadFeedback()) {
+// Door-to-door trip time, learned separately for walking and for the car
+// (both trips go home → gan). Median of the last 5 answers; null = not enough yet.
+export function learnTravel(list = loadFeedback()) {
   const out = {};
-  for (const trip of ['dropoff', 'pickup']) {
-    out[trip] = {};
-    for (const mode of ['walk', 'car']) {
-      const recent = list.filter(f => f.trip === trip && f.lateMin != null && !!CHOICES[f.choice]?.car === (mode === 'car')).slice(-5);
-      const avg = recent.length ? recent.reduce((a, f) => a + f.lateMin, 0) / recent.length : 0;
-      out[trip][mode] = avg >= 2 ? Math.round(avg) : 0;
-    }
+  for (const mode of ['walk', 'car']) {
+    const mins = list
+      .filter(f => f.leftAt != null && f.arrivedAt > f.leftAt && !!CHOICES[f.choice]?.car === (mode === 'car'))
+      .slice(-5).map(f => f.arrivedAt - f.leftAt).sort((a, b) => a - b);
+    out[mode] = mins.length ? mins[Math.floor(mins.length / 2)] : null;
   }
   return out;
 }

@@ -59,8 +59,8 @@ function timelineAround(fc, date, from, to, ctxFor) {
 const carMmH = settings => settings.carMmH;
 const finalKind = (walk, settings) => (walk.storm || walk.maxMmh >= carMmH(settings)) ? 'car' : 'rain';
 
-// Extra minutes learned from "we were late" answers, per trip and walk/car.
-const extraMin = (settings, trip, car) => settings.extra?.[trip]?.[car ? 'car' : 'walk'] ?? 0;
+// Car door-to-door time (learned from answers; defaults to the walk time).
+const carMin = settings => settings.carMin ?? settings.walkMin;
 
 /**
  * Morning: home → gan with the twins.
@@ -71,7 +71,7 @@ const extraMin = (settings, trip, car) => settings.extra?.[trip]?.[car ? 'car' :
  */
 export function makeDropoff(fc, settings, day, radar) {
   const arrive = toMin(settings.arrive);
-  const planned = arrive - settings.walkMin - settings.bufferMin - extraMin(settings, 'dropoff', false);
+  const planned = arrive - settings.walkMin - settings.bufferMin;
   const ctxFor = ctxMaker(day, radar);
   const walk = rateWalk(fc, day.date, planned, settings.walkMin, ctxFor);
   const timeline = timelineAround(fc, day.date, Math.min(7 * 60, planned - 30), arrive + 30, ctxFor);
@@ -89,12 +89,12 @@ export function makeDropoff(fc, settings, day, radar) {
     if (found !== null) { kind = 'earlier'; leaveAt = found; }
     else kind = finalKind(walk, settings);
   }
-  // Car days have their own learned extra time (parking, getting two toddlers out).
-  if (kind === 'car') leaveAt = arrive - settings.walkMin - settings.bufferMin - extraMin(settings, 'dropoff', true);
+  // Car days use the car's own trip time (parking, getting two toddlers out).
+  if (kind === 'car') leaveAt = arrive - carMin(settings) - settings.bufferMin;
   const firstWet = timeline.find(s => s.min >= leaveAt - 15 && s.level >= LEVEL.RAIN);
 
   return {
-    trip: 'dropoff', kind, planned, leaveAt, extra: extraMin(settings, 'dropoff', kind === 'car'), arrive, walk, timeline,
+    trip: 'dropoff', kind, planned, leaveAt, arrive, walk, timeline,
     walkFrom: leaveAt, walkTo: leaveAt + settings.walkMin,
     rainStart: firstWet ? firstWet.min : null,
     outfit: makeOutfit(fc, day.date, leaveAt, settings.walkMin, walk.level),
@@ -133,8 +133,8 @@ export function makePickup(fc, settings, day, radar, endMin) {
   const firstWet = timeline.find(s => s.min >= homeFrom - 15 && s.level >= LEVEL.RAIN);
 
   return {
-    trip: 'pickup', kind, endMin, pickupAt, extra: extraMin(settings, 'pickup', kind === 'car'),
-    leaveAt: pickupAt - settings.walkMin - settings.bufferMin - extraMin(settings, 'pickup', kind === 'car'),
+    trip: 'pickup', kind, endMin, pickupAt,
+    leaveAt: pickupAt - (kind === 'car' ? carMin(settings) : settings.walkMin) - settings.bufferMin,
     homeFrom, walk, timeline, walkFrom: homeFrom, walkTo: homeFrom + settings.walkMin,
     rainStart: firstWet ? firstWet.min : null,
     outfit: makeOutfit(fc, day.date, homeFrom, settings.walkMin, walk.level),
