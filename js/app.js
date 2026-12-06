@@ -2,6 +2,7 @@ import { DEFAULT_SETTINGS, TIMEZONE, MODELS } from './config.js';
 import { getForecast } from './weather.js';
 import { getRadar, drawRadarMap } from './radar.js';
 import { makeDropoff, makePickup, LEVEL, toMin, toHHMM } from './plan.js';
+import { setScene, sceneFor } from './scene.js';
 import { loadPlaces, savePlaces, updatePlaces, walkEstimate, applyLocation, routeLink } from './places.js';
 import { CHOICES, loadFeedback, addFeedback, removeFeedback, learnCarMmH, wetSurprises, setTimes, learnTravel } from './learn.js';
 
@@ -77,6 +78,10 @@ function nextDay(doneAt) {
 }
 
 // ---------- rendering ----------
+const NOW_TEXT = {
+  clear: '☀️ שמשי עכשיו', partly: '🌤️ מעונן חלקית', cloudy: '☁️ מעונן', fog: '🌫️ ערפל', drizzle: '🌦️ טפטוף',
+  rain: '🌧️ יורד גשם', storm: '⛈️ סופת רעמים', snow: '❄️ שלג!', night: '🌙 לילה בהיר', 'night-partly': '🌙 לילה מעונן חלקית',
+};
 const ICON = { dry: '✅', maybe: '🌦️', earlier: '⏰', early: '⏰', wait: '⏳', rain: '🧥', car: '🚗' };
 
 function dropoffText(p) {
@@ -87,7 +92,7 @@ function dropoffText(p) {
     case 'earlier': return [`לצאת ב-${leave}`, `🚶 ברגל · ${p.planned - p.leaveAt} דק׳ מוקדם מהרגיל כדי להישאר יבשות` +
       (p.rainStart ? ` (גשם מ-${toHHMM(p.rainStart)})` : '')];
     case 'rain': return [`לצאת עד ${leave}`, '🚶 ברגל עם מעילי גשם וכיסוי לעגלה — גשם קל-בינוני'];
-    case 'car': return [`🚗 ברכב היום`, `גשם חזק בזמן ההליכה. לצאת עד ${leave}`];
+    case 'car': return [`ברכב היום`, `גשם חזק בזמן ההליכה. לצאת עד ${leave}`];
   }
 }
 
@@ -99,7 +104,7 @@ function pickupText(p) {
     case 'wait': return [`לאסוף ב-${at}`, `🚶 ברגל · להגיע ב-${end} ולחכות בגן ${p.pickupAt - p.endMin} דק׳ — הגשם אמור להיחלש`];
     case 'early': return [`לאסוף מוקדם ב-${at}`, `🚶 ברגל · ${p.endMin - p.pickupAt} דק׳ לפני הסיום כדי להקדים את הגשם · לצאת מהבית ב-${leave}`];
     case 'rain': return [`איסוף ב-${at}`, `🚶 ברגל עם מעילי גשם וכיסוי לעגלה — גשם קל-בינוני`];
-    case 'car': return [`🚗 ברכב היום`, `גשם חזק בדרך הביתה. סיום ב-${end}`];
+    case 'car': return [`ברכב היום`, `גשם חזק בדרך הביתה. סיום ב-${end}`];
   }
 }
 
@@ -204,6 +209,13 @@ async function refresh(force = true) {
     box.appendChild(el);
   }
   renderRadar(radar);
+
+  // Animated background for the weather right now (?scene=rain etc. to preview).
+  const forced = new URLSearchParams(location.search).get('scene');
+  const sc = forced ? { kind: forced, intensity: 0.7, wind: 15 } : sceneFor(fc.current, radar?.overUs);
+  setScene(sc);
+  $('#now').textContent = NOW_TEXT[sc.kind] ?? '';
+
   const t = new Intl.DateTimeFormat('he-IL', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit' }).format(new Date(fetchedAt));
   $('#status').textContent = `עודכן ב-${t}`;
 }

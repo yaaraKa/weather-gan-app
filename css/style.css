@@ -87,3 +87,13 @@ h3 { margin: 6px 0 0; font-size: 15px; color: var(--accent); }
 .late.on { background: var(--accent); color: var(--card); border-color: var(--accent); }
 .times input { font-size: 15px; padding: 3px 6px; border-radius: 8px; border: 1px solid #8886; background: transparent; color: inherit; }
 .fb-clothes { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 15px; }
+
+/* Animated weather background */
+#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; }
+body { background: transparent; }
+html { background: var(--bg); }
+.card { background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+header h1, .now { text-shadow: 0 1px 6px rgba(255,255,255,0.7); }
+@media (prefers-color-scheme: dark) { header h1, .now { text-shadow: 0 1px 6px rgba(0,0,0,0.7); } }
+.now { font-size: 14px; font-weight: 600; color: var(--text); }
+footer { background: color-mix(in srgb, var(--card) 70%, transparent); border-radius: 14px; padding: 8px; }

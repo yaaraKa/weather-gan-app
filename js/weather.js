@@ -33,6 +33,7 @@ export async function getForecast() {
   const [main, models] = await Promise.all([
     getJson(url({
       minutely_15: 'precipitation',
+      current: 'weather_code,precipitation,is_day,cloud_cover,wind_speed_10m',
       hourly: 'precipitation_probability,precipitation,apparent_temperature,temperature_2m,uv_index,wind_speed_10m,weather_code',
     })),
     getJson(url({
@@ -66,5 +67,7 @@ export async function getForecast() {
       modelMm,
     });
   });
-  return { slots, hours, fetchedAt: Date.now() };
+  const c = main.current || {};
+  const current = { code: c.weather_code ?? 0, mm: c.precipitation ?? 0, isDay: c.is_day !== 0, cloud: c.cloud_cover ?? 0, wind: c.wind_speed_10m ?? 0 };
+  return { slots, hours, current, fetchedAt: Date.now() };
 }

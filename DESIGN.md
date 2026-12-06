@@ -85,6 +85,9 @@ Our girls like the cold, so the ladder is on the light side (on 6 Dec 2026, feel
 
 The rules live in one small config file, so we can change them easily.
 
+### B2. Animated weather background (just for fun)
+Behind the cards, an animation of the weather right now: rain drops (heavier rain = more drops, slanted by the wind), drizzle, thunderstorm with lightning flashes, drifting fog, clouds, a turning sun, or a moon with twinkling stars at night. The header says it in words ("🌧️ יורד גשם"). If the radar sees rain over us, the animation shows rain even if the forecast doesn't. It respects the phone's "reduce motion" setting and stops when the app is in the background. Preview any scene with `?scene=rain` (or `storm`, `drizzle`, `fog`, `cloudy`, `partly`, `clear`, `night`, `snow`).
+
 ### C. "How was it today?" (learning)
 A small card with three answers for the morning or the pickup:
 - 🚶 We walked, it was fine
