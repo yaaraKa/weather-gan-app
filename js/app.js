@@ -406,5 +406,16 @@ setInterval(() => safeRefresh(true), 5 * 60 * 1000);
 
 $('#models').textContent = MODELS.map(m => m.name).join(', ');
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Self-update: a Home Screen app can stay open for days, so check for a new
+// version whenever it comes back to the front, and reload once when one arrives.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+  });
+}
 safeRefresh(true);
