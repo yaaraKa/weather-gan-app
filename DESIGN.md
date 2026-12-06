@@ -100,7 +100,9 @@ Each answer is saved with how hard it **really** rained at that time (Open-Meteo
 
 ### D. Sharing between the two of us
 Everything (settings, addresses, learning) is saved **only on the phone**. Friends who open the app get their own clean copy.
-To copy your setup to your partner's phone: Settings → 📤 share. It sends a link (e.g. on WhatsApp); opening it on the other phone copies everything. The data is in the part of the link after `#`, which browsers never send to any server.
+To copy your setup to your partner's phone: Settings → 📤 share. It sends a link (e.g. on WhatsApp).
+- **Android:** opening the link copies everything.
+- **iPhone:** a Home Screen app keeps its data separately from Safari, so opening the link would only fill Safari. Instead: copy the link, open DryLaGan from the Home Screen → ⚙️ → "הדבקת קישור שיתוף" → paste → 📥 import. Pasting the whole WhatsApp message works too. The data is in the part of the link after `#`, which browsers never send to any server.
 
 ---
 

@@ -11,16 +11,23 @@ const enc = obj => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.str
   .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const dec = str => JSON.parse(new TextDecoder().decode(Uint8Array.from(
   atob(str.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+// Writes shared data into this phone. Returns true if something was imported.
+function importShared(text) {
+  const m = String(text).match(/#import=([A-Za-z0-9_-]+)/) || String(text).trim().match(/^([A-Za-z0-9_-]{20,})$/);
+  if (!m) { alert('לא נמצא קישור שיתוף בטקסט — העתיקו את כל הקישור מההודעה'); return false; }
+  let data;
+  try { data = dec(m[1]); } catch { alert('הקישור לא תקין או נחתך — נסו להעתיק שוב'); return false; }
+  if (!confirm('לייבא את ההגדרות, הכתובות והלמידה מהקישור? זה יחליף את מה שיש בטלפון הזה.')) return false;
+  for (const k of ['settings', 'places', 'feedback', 'endOverrides']) {
+    if (data[k] !== undefined) localStorage.setItem(k, JSON.stringify(data[k]));
+  }
+  return true;
+}
+
+// Opening the link directly (works on Android, and in Safari on iPhone).
 if (location.hash.startsWith('#import=')) {
-  try {
-    const data = dec(location.hash.slice(8));
-    if (confirm('לייבא את ההגדרות, הכתובות והלמידה מהקישור? זה יחליף את מה שיש בטלפון הזה.')) {
-      for (const k of ['settings', 'places', 'feedback', 'endOverrides']) {
-        if (data[k] !== undefined) localStorage.setItem(k, JSON.stringify(data[k]));
-      }
-    }
-  } catch { alert('הקישור לא תקין'); }
-  history.replaceState(null, '', location.pathname);
+  importShared(location.hash);
+  history.replaceState(null, '', location.pathname + location.search);
 }
 
 const $ = sel => document.querySelector(sel);
@@ -376,9 +383,20 @@ $('#share').addEventListener('click', async () => {
   const data = { settings, places, feedback: loadFeedback(), endOverrides: overrides };
   const url = `${location.origin}${location.pathname}#import=${enc(data)}`;
   try {
-    if (navigator.share) await navigator.share({ title: 'DryLaGan', text: 'ההגדרות שלנו ב-DryLaGan', url });
+    const text = 'ההגדרות שלנו ב-DryLaGan.\nבאייפון: להעתיק את הקישור, לפתוח את DryLaGan ממסך הבית → ⚙️ → "הדבקת קישור שיתוף".\nבאנדרואיד: פשוט לפתוח את הקישור.';
+    if (navigator.share) await navigator.share({ title: 'DryLaGan', text, url });
     else { await navigator.clipboard.writeText(url); alert('הקישור הועתק — שלחו אותו בוואטסאפ'); }
   } catch { /* cancelled */ }
+});
+
+// iPhone: the Home Screen app has its own storage, so the partner pastes the link here.
+$('#paste-import').addEventListener('click', async () => {
+  let text = $('#import-text').value;
+  if (!text && navigator.clipboard?.readText) {
+    try { text = await navigator.clipboard.readText(); } catch { /* not allowed */ }
+  }
+  if (!text) { alert('הדביקו את הקישור בשדה ואז לחצו ייבוא'); return; }
+  if (importShared(text)) location.reload();
 });
 
 $('#open-settings').addEventListener('click', openSettings);
