@@ -86,3 +86,4 @@ h3 { margin: 6px 0 0; font-size: 15px; color: var(--accent); }
 .late { border: 1px solid #8886; background: transparent; color: inherit; border-radius: 999px; padding: 3px 10px; font-size: 14px; margin: 4px 2px 0; cursor: pointer; }
 .late.on { background: var(--accent); color: var(--card); border-color: var(--accent); }
 .times input { font-size: 15px; padding: 3px 6px; border-radius: 8px; border: 1px solid #8886; background: transparent; color: inherit; }
+.fb-clothes { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 15px; }

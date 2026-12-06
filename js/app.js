@@ -216,7 +216,7 @@ function safeRefresh(force = false) {
 }
 
 // ---------- settings form ----------
-const FIELDS = ['carMmH', 'arrive', 'walkMin', 'bufferMin', 'earliestShiftMin', 'endRegular', 'endFriday', 'endCamp',
+const FIELDS = ['warmthOffset', 'carMmH', 'arrive', 'walkMin', 'bufferMin', 'earliestShiftMin', 'endRegular', 'endFriday', 'endCamp',
   'campFrom', 'campTo', 'pickupMin', 'pickupWaitMin', 'pickupEarlyMin'];
 
 function openSettings() {
@@ -335,6 +335,25 @@ $('#fb-choices').addEventListener('click', async e => {
     radarOverUs: !!radar?.overUs && Math.abs(now.min - minute) <= 45 });
   afterLearn();
 });
+
+// ---------- clothes: "they were cold / just right / too warm" ----------
+const OFFSET_TEXT = o => o === 0 ? 'רגילה' : o > 0 ? `קלה יותר (כאילו חם ב-${o}°)` : `חמה יותר (כאילו קר ב-${-o}°)`;
+
+function renderClothes(msg = '') {
+  $('#clothes-status').textContent = (msg ? msg + ' · ' : '') + `ההלבשה המומלצת עכשיו: ${OFFSET_TEXT(settings.warmthOffset)}`;
+}
+
+document.querySelector('.fb-clothes').addEventListener('click', e => {
+  const d = e.target.dataset?.warm;
+  if (d === undefined) return;
+  const delta = Number(d);
+  // "Too warm" → dress lighter next time (offset up); "cold" → warmer (offset down).
+  settings.warmthOffset = Math.max(-6, Math.min(8, settings.warmthOffset + delta));
+  saveSettings();
+  renderClothes(delta === 0 ? 'מעולה, נשאר ככה' : 'עודכן');
+  safeRefresh();
+});
+renderClothes();
 
 // Pickup answers make sense in the afternoon.
 if (israelNow().min >= 12 * 60) fbTrip = 'pickup';

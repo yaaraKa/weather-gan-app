@@ -14,10 +14,18 @@ function url(params) {
   return `${BASE}?${q}`;
 }
 
-async function getJson(u) {
-  const r = await fetch(u);
-  if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
-  return r.json();
+// Retries twice: the free service sometimes answers 503 for a moment.
+async function getJson(u, tries = 3) {
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetch(u);
+      if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
+      return await r.json();
+    } catch (err) {
+      if (i >= tries) throw err;
+      await new Promise(res => setTimeout(res, 1500 * i));
+    }
+  }
 }
 
 // Returns { slots: Map<"YYYY-MM-DDTHH:MM", mm>, hours: Map<"YYYY-MM-DDTHH:00", {...}> }

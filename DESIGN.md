@@ -68,13 +68,20 @@ Based on the "feels like" temperature for the walk window, plus rain, wind and U
 
 | Feels like | Outfit |
 |---|---|
-| ≥ 28° | Light short sleeves, sun hat, sunscreen, water |
-| 22–27° | Short sleeves, light layer in the bag |
-| 17–21° | Long sleeves + light jacket |
-| 12–16° | Warm layer + jacket, socks |
-| < 12° | Coat, hat, blanket on the stroller |
-| + rain | Raincoat, rain boots, stroller rain cover |
-| + wind > 25 km/h | Hood/hat, stroller cover on |
+| ≥ 28° | Thin short sleeves, shorts, sun hat, sunscreen, water |
+| 24–27° | Short sleeves, shorts or thin pants |
+| 20–23° | Thin long-sleeve shirt, long pants |
+| 16–19° | Long-sleeve shirt, long pants, sweatshirt in the bag |
+| 12–15° | Long sweatshirt, long pants, coat in the bag |
+| 8–11° | Undershirt + sweatshirt, long pants, coat |
+| < 8° | Warm layers, coat, warm hat, stroller blanket |
+| + maybe rain | Stroller rain cover in the bag |
+| + rain | Raincoats, boots, stroller rain cover on |
+| + wind > 25 km/h | Hood/hat |
+
+Our girls like the cold, so the ladder is on the light side (on 6 Dec 2026, feels like 14°, they wore a long sweatshirt and long pants, with coats in the bag they didn't use).
+
+**Adjusting it:** Settings → "הלבשה" (from "get cold easily" to "love the cold"), or in "how was it today?" tap 🥶 cold / 👌 just right / 🥵 too warm. Each tap moves the ladder by 2°.
 
 The rules live in one small config file, so we can change them easily.
 

@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   earliestShiftMin: 30, // how much earlier we're willing to leave to stay dry
   days: [0, 1, 2, 3, 4, 5], // Sunday=0 … Friday=5
   notifyAt: '07:15',   // phase 2
+  warmthOffset: 0,     // °C: + = the girls like the cold (dress lighter), − = they get cold easily
   carMmH: 4,           // suggest the car from this much rain (mm/hour); "how was it" answers adjust it
 
   // Pickup
@@ -46,11 +47,14 @@ export const MODELS = [
 // Radar: how far around us to look, in km.
 export const RADAR = { overUsKm: 3, nearbyKm: 25, zoom: 7 };
 
-// Outfit rules by "feels like" temperature (°C), toddlers in a stroller.
+// Outfit rules by "feels like" temperature (°C) for the walk, toddlers in a stroller.
+// `warmthOffset` in Settings shifts these: + for kids who like the cold.
 export const OUTFITS = [
-  { min: 28, items: ['בגדים קצרים ודקים', 'כובע שמש', 'קרם הגנה', 'מים'] },
-  { min: 22, items: ['שרוולים קצרים', 'שכבה דקה בתיק'] },
-  { min: 17, items: ['שרוולים ארוכים', 'ז׳קט קל'] },
-  { min: 12, items: ['שכבה חמה + ז׳קט', 'גרביים'] },
-  { min: -99, items: ['מעיל', 'כובע חם', 'שמיכה לעגלה'] },
+  { min: 28, items: ['חולצה קצרה דקה', 'מכנסיים קצרים', 'כובע שמש', 'קרם הגנה', 'מים'] },
+  { min: 24, items: ['חולצה קצרה', 'מכנסיים קצרים או דקים'] },
+  { min: 20, items: ['חולצה ארוכה דקה', 'מכנסיים ארוכים'] },
+  { min: 16, items: ['חולצה ארוכה', 'מכנסיים ארוכים', 'סווטשירט בתיק'] },
+  { min: 12, items: ['סווטשירט/פוטר ארוך', 'מכנסיים ארוכים', 'מעיל בתיק'] },
+  { min: 8, items: ['גופייה + סווטשירט', 'מכנסיים ארוכים', 'מעיל'] },
+  { min: -99, items: ['שכבות חמות', 'מעיל', 'כובע חם', 'שמיכה לעגלה'] },
 ];

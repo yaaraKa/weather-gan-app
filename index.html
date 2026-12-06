@@ -57,6 +57,13 @@
       </div>
       <div class="fb-choices" id="fb-choices"></div>
       <div id="fb-status" class="muted"></div>
+      <div class="fb-clothes">
+        <span>הבגדים היום:</span>
+        <button class="late" data-warm="-2">🥶 היה להן קר</button>
+        <button class="late" data-warm="0">👌 בדיוק</button>
+        <button class="late" data-warm="2">🥵 חם מדי</button>
+      </div>
+      <div id="clothes-status" class="tiny"></div>
     </section>
 
     <section class="card">
@@ -84,6 +91,18 @@
       <label>כתובת הבית <input type="text" name="home" placeholder="רחוב ומספר" autocomplete="street-address"></label>
       <label>כתובת הגן <input type="text" name="gan" placeholder="רחוב ומספר"></label>
       <div id="walk-estimate" class="tiny"></div>
+      <label>הלבשה
+        <select name="warmthOffset">
+          <option value="-6">מתקררות מאוד</option>
+          <option value="-4">מתקררות בקלות — להלביש חם יותר</option>
+          <option value="-2">קצת חם יותר</option>
+          <option value="0">רגיל</option>
+          <option value="2">קצת קל יותר</option>
+          <option value="4">אוהבות קור — להלביש קל</option>
+          <option value="6">אוהבות קור מאוד</option>
+          <option value="8">אוהבות קור מאוד מאוד</option>
+        </select>
+      </label>
       <label>להציע רכב מגשם של (מ״מ לשעה) <input type="number" name="carMmH" min="0.2" max="20" step="0.1"></label>
       <div id="learned" class="tiny"></div>
       <h3>בוקר</h3>

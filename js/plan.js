@@ -97,7 +97,7 @@ export function makeDropoff(fc, settings, day, radar) {
     trip: 'dropoff', kind, planned, leaveAt, arrive, walk, timeline,
     walkFrom: leaveAt, walkTo: leaveAt + settings.walkMin,
     rainStart: firstWet ? firstWet.min : null,
-    outfit: makeOutfit(fc, day.date, leaveAt, settings.walkMin, walk.level),
+    outfit: makeOutfit(fc, day.date, leaveAt, settings.walkMin, walk.level, settings.warmthOffset),
   };
 }
 
@@ -137,23 +137,25 @@ export function makePickup(fc, settings, day, radar, endMin) {
     leaveAt: pickupAt - (kind === 'car' ? carMin(settings) : settings.walkMin) - settings.bufferMin,
     homeFrom, walk, timeline, walkFrom: homeFrom, walkTo: homeFrom + settings.walkMin,
     rainStart: firstWet ? firstWet.min : null,
-    outfit: makeOutfit(fc, day.date, homeFrom, settings.walkMin, walk.level),
+    outfit: makeOutfit(fc, day.date, homeFrom, settings.walkMin, walk.level, settings.warmthOffset),
   };
 }
 
-function makeOutfit(fc, date, leave, walkMin, level) {
+function makeOutfit(fc, date, leave, walkMin, level, offset = 0) {
   const hs = [fc.hours.get(hourKey(date, leave)), fc.hours.get(hourKey(date, leave + walkMin))].filter(Boolean);
   if (!hs.length) return null;
   const feels = Math.min(...hs.map(h => h.feels));
   const temp = Math.round(hs[0].temp);
   const wind = Math.max(...hs.map(h => h.wind));
   const uv = Math.max(...hs.map(h => h.uv));
-  const items = [...OUTFITS.find(o => feels >= o.min).items];
-  if (level >= LEVEL.MAYBE) items.push(level === LEVEL.MAYBE ? 'כיסוי גשם לעגלה בתיק' : 'מעילי גשם', 'מגפיים');
+  // Kids who like the cold dress as if it were `offset` degrees warmer.
+  const items = [...OUTFITS.find(o => feels + offset >= o.min).items];
+  if (level === LEVEL.MAYBE) items.push('כיסוי גשם לעגלה בתיק');
+  if (level >= LEVEL.RAIN) items.push('מעילי גשם', 'מגפיים');
   if (level >= LEVEL.RAIN) items.push('כיסוי גשם על העגלה');
   if (wind > 25 && level < LEVEL.RAIN) items.push('כובע/ברדס — רוח');
   if (uv >= 6 && !items.includes('כובע שמש')) items.push('כובע שמש');
-  return { feels: Math.round(feels), temp, wind: Math.round(wind), uv: Math.round(uv), items: [...new Set(items)] };
+  return { feels: Math.round(feels), offset, temp, wind: Math.round(wind), uv: Math.round(uv), items: [...new Set(items)] };
 }
 
 export { MODELS };
