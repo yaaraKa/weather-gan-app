@@ -247,6 +247,8 @@ function openSettings() {
   f.home.value = places.home || '';
   f.gan.value = places.gan || '';
   showEstimate();
+  $('#share-text').hidden = true;
+  $('#copy-share').textContent = '📋 להעתיק את הקישור (ואז להדביק בוואטסאפ)';
   $('#settings').showModal();
 }
 
@@ -379,15 +381,35 @@ if (israelNow().min >= 12 * 60) fbTrip = 'pickup';
 renderFeedback();
 
 // ---------- share with partner ----------
-$('#share').addEventListener('click', async () => {
+function shareMessage() {
   const data = { settings, places, feedback: loadFeedback(), endOverrides: overrides };
   const url = `${location.origin}${location.pathname}#import=${enc(data)}`;
+  const text = 'ההגדרות שלנו ב-DryLaGan.\nבאייפון: להעתיק את כל ההודעה, לפתוח את DryLaGan ממסך הבית → ⚙️ → "הדבקת קישור שיתוף" → ייבוא.\nבאנדרואיד: פשוט לפתוח את הקישור.';
+  return { text, url, full: `${text}\n${url}` };
+}
+$('#share').addEventListener('click', async () => {
+  const m = shareMessage();
   try {
-    const text = 'ההגדרות שלנו ב-DryLaGan.\nבאייפון: להעתיק את הקישור, לפתוח את DryLaGan ממסך הבית → ⚙️ → "הדבקת קישור שיתוף".\nבאנדרואיד: פשוט לפתוח את הקישור.';
-    if (navigator.share) await navigator.share({ title: 'DryLaGan', text, url });
-    else { await navigator.clipboard.writeText(url); alert('הקישור הועתק — שלחו אותו בוואטסאפ'); }
+    if (navigator.share) await navigator.share({ title: 'DryLaGan', text: m.full });
+    else await copyShare();
   } catch { /* cancelled */ }
 });
+
+// Copies the whole message; if the phone refuses, shows it selected for a manual copy.
+async function copyShare() {
+  const m = shareMessage();
+  const box = $('#share-text');
+  box.value = m.full; box.hidden = false;
+  try {
+    await navigator.clipboard.writeText(m.full);
+    $('#copy-share').textContent = '✅ הועתק! עכשיו להדביק בוואטסאפ';
+  } catch {
+    box.focus(); box.select(); box.setSelectionRange(0, box.value.length);
+    $('#copy-share').textContent = '📋 סמנו את הטקסט למטה ולחצו "העתק"';
+  }
+}
+$('#copy-share').addEventListener('click', copyShare);
+$('#share-text').addEventListener('focus', e => e.target.select());
 
 // iPhone: the Home Screen app has its own storage, so the partner pastes the link here.
 $('#paste-import').addEventListener('click', async () => {
@@ -400,6 +422,11 @@ $('#paste-import').addEventListener('click', async () => {
 });
 
 $('#open-settings').addEventListener('click', openSettings);
+const closeSettings = () => $('#settings').close();
+$('#close-settings').addEventListener('click', closeSettings);
+$('#cancel-settings').addEventListener('click', closeSettings);
+// Tapping the dark area outside the window closes it too.
+$('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); });
 $('#refresh').addEventListener('click', () => safeRefresh(true));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) safeRefresh(); });
 setInterval(() => safeRefresh(true), 5 * 60 * 1000);

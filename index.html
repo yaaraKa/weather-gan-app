@@ -88,7 +88,10 @@
 
   <dialog id="settings">
     <form id="settings-form" method="dialog">
-      <h2>הגדרות</h2>
+      <div class="dlg-head">
+        <h2>הגדרות</h2>
+        <button type="button" id="close-settings" class="x-btn" aria-label="סגירה">✕</button>
+      </div>
       <h3>כתובות</h3>
       <div class="tiny">נשמרות רק בטלפון הזה. משמשות לתחזית מדויקת לבית, להערכת זמן ההליכה ולמסלול במפה.</div>
       <label>כתובת הבית <input type="text" name="home" placeholder="רחוב ומספר" autocomplete="street-address"></label>
@@ -136,14 +139,16 @@
       </fieldset>
       <h3>שיתוף</h3>
       <button type="button" id="share" class="link-btn">📤 לשלוח את ההגדרות לטלפון של בן/בת הזוג</button>
+      <button type="button" id="copy-share" class="link-btn">📋 להעתיק את הקישור (ואז להדביק בוואטסאפ)</button>
       <div class="tiny">שולח קישור עם ההגדרות, הכתובות והלמידה.</div>
+      <textarea id="share-text" class="share-text" readonly rows="3" hidden></textarea>
       <label>הדבקת קישור שיתוף (מהטלפון של בן/בת הזוג)
         <input type="text" id="import-text" placeholder="הדביקו כאן את הקישור" autocomplete="off">
       </label>
       <button type="button" id="paste-import" class="link-btn">📥 ייבוא מהקישור</button>
       <div class="tiny">באייפון: מעתיקים את הקישור מהוואטסאפ, פותחים את DryLaGan ממסך הבית ומדביקים כאן. (פתיחת הקישור עצמו נפתחת בספארי, שהוא נפרד מהאפליקציה במסך הבית.)</div>
-      <div class="buttons">
-        <button value="cancel" class="link-btn">ביטול</button>
+      <div class="buttons dlg-foot">
+        <button type="button" id="cancel-settings" class="link-btn">ביטול</button>
         <button value="save" class="primary">שמירה</button>
       </div>
     </form>
