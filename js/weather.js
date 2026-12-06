@@ -8,7 +8,7 @@ function url(params) {
     latitude: LOCATION.lat,
     longitude: LOCATION.lon,
     timezone: TIMEZONE,
-    forecast_days: 3,
+    forecast_days: 8, // the week screen
     ...params,
   });
   return `${BASE}?${q}`;

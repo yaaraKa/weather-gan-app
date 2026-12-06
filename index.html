@@ -19,7 +19,7 @@
       <h1>DryLaGan ☂️</h1>
       <div id="now" class="now"></div>
     </div>
-    <button id="open-settings" class="icon-btn" aria-label="הגדרות">⚙️</button>
+    <button id="open-menu" class="icon-btn burger" aria-label="תפריט">☰</button>
   </header>
 
   <main>
@@ -69,16 +69,6 @@
       <div id="clothes-status" class="tiny"></div>
     </section>
 
-    <section class="card">
-      <h2>מכ״ם גשם</h2>
-      <div id="radar-text" class="muted">טוען…</div>
-      <canvas id="radar-map" class="radar-map" aria-label="מפת מכ״ם"></canvas>
-      <div class="tiny">
-        <a href="https://ims.gov.il/he/radar" target="_blank" rel="noopener">מכ״ם השירות המטאורולוגי ↗</a>
-        · מכ״ם: RainViewer · מפה: © OpenStreetMap
-      </div>
-    </section>
-
     <footer>
       <button id="refresh" class="link-btn">רענון</button>
       <span id="status" class="tiny"></span>
@@ -86,11 +76,41 @@
     </footer>
   </main>
 
+  <dialog id="menu" class="menu">
+    <div class="dlg-scroll">
+      <div class="dlg-head"><h2>תפריט</h2><button type="button" class="x-btn" data-close aria-label="סגירה">✕</button></div>
+      <button type="button" class="menu-item" data-open="week-screen">📅 תחזית לשבוע<span>יציאה, איסוף ובגדים לכל יום</span></button>
+      <button type="button" class="menu-item" data-open="radar-screen">📡 מכ״ם גשם<span>איפה הגשם עכשיו</span></button>
+      <button type="button" class="menu-item" data-open="settings">⚙️ הגדרות<span>כתובות, שעות, שיתוף</span></button>
+    </div>
+  </dialog>
+
+  <dialog id="week-screen">
+    <div class="dlg-scroll">
+      <div class="dlg-head"><h2>📅 השבוע</h2><button type="button" class="x-btn" data-close aria-label="סגירה">✕</button></div>
+      <div class="tiny">ככל שהיום רחוק יותר התחזית פחות מדויקת. לפני היציאה — לבדוק במסך הראשי (שם גם המכ״ם).</div>
+      <div id="week"></div>
+    </div>
+  </dialog>
+
+  <dialog id="radar-screen">
+    <div class="dlg-scroll">
+      <div class="dlg-head"><h2>📡 מכ״ם גשם</h2><button type="button" class="x-btn" data-close aria-label="סגירה">✕</button></div>
+      <div id="radar-text" class="muted">טוען…</div>
+      <canvas id="radar-map" class="radar-map" aria-label="מפת מכ״ם"></canvas>
+      <div class="tiny">
+        <a href="https://ims.gov.il/he/radar" target="_blank" rel="noopener">מכ״ם השירות המטאורולוגי ↗</a>
+        · מכ״ם: RainViewer · מפה: © OpenStreetMap
+      </div>
+      <div style="height:14px"></div>
+    </div>
+  </dialog>
+
   <dialog id="settings">
     <form id="settings-form" method="dialog">
       <div class="dlg-head">
         <h2>הגדרות</h2>
-        <button type="button" id="close-settings" class="x-btn" aria-label="סגירה">✕</button>
+        <button type="button" class="x-btn" data-close aria-label="סגירה">✕</button>
       </div>
       <h3>כתובות</h3>
       <div class="tiny">נשמרות רק בטלפון הזה. משמשות לתחזית מדויקת לבית, להערכת זמן ההליכה ולמסלול במפה.</div>
@@ -148,7 +168,7 @@
       <button type="button" id="paste-import" class="link-btn">📥 ייבוא מהקישור</button>
       <div class="tiny">באייפון: בוואטסאפ לוחצים לחיצה ארוכה על הקישור ← ״העתקת קישור״, פותחים את DryLaGan ממסך הבית ומדביקים כאן. (פתיחת הקישור עצמו נפתחת בספארי, שהוא נפרד מהאפליקציה במסך הבית.)</div>
       <div class="buttons dlg-foot">
-        <button type="button" id="cancel-settings" class="link-btn">ביטול</button>
+        <button type="button" class="link-btn" data-close>ביטול</button>
         <button value="save" class="primary">שמירה</button>
       </div>
     </form>

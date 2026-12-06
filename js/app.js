@@ -227,7 +227,8 @@ async function refresh(force = true) {
     if (plan.trip === 'pickup') renderEndChips(el, day);
     box.appendChild(el);
   }
-  renderRadar(radar);
+  if ($('#radar-screen').open) renderRadar(radar);
+  if ($('#week-screen').open) renderWeek();
 
   // Animated background for the weather right now (?scene=rain etc. to preview).
   const forced = new URLSearchParams(location.search).get('scene');
@@ -433,12 +434,67 @@ $('#paste-import').addEventListener('click', async () => {
   if (importShared(text)) location.reload();
 });
 
-$('#open-settings').addEventListener('click', openSettings);
-const closeSettings = () => $('#settings').close();
-$('#close-settings').addEventListener('click', closeSettings);
-$('#cancel-settings').addEventListener('click', closeSettings);
-// Tapping the dark area outside the window closes it too.
-$('#settings').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); });
+// ---------- burger menu and its screens ----------
+$('#open-menu').addEventListener('click', () => $('#menu').showModal());
+const OPENERS = { settings: openSettings, 'week-screen': openWeek, 'radar-screen': openRadar };
+$('#menu').addEventListener('click', e => {
+  const id = e.target.closest('[data-open]')?.dataset.open;
+  if (!id) return;
+  $('#menu').close();
+  OPENERS[id]();
+});
+for (const d of document.querySelectorAll('dialog')) {
+  // ✕ / Cancel, or tapping the dark area outside the window, closes it.
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+}
+
+function openRadar() {
+  $('#radar-screen').showModal();
+  renderRadar(radar);
+}
+
+function openWeek() {
+  $('#week-screen').showModal();
+  renderWeek();
+}
+
+// Every gan day of the coming week: when to leave, pickup and what to wear.
+function renderWeek() {
+  const box = $('#week');
+  if (!fc) { box.textContent = 'טוען…'; return; }
+  const now = israelNow();
+  const travel = learnTravel();
+  const learned = { ...settings, walkMin: travel.walk ?? settings.walkMin, carMin: travel.car ?? undefined };
+  const lastDate = [...fc.hours.keys()].pop().slice(0, 10);
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    const d = i === 0 ? now : addDays(now.date, i);
+    if (!settings.days.includes(d.dow) || d.date > lastDate) continue;
+    const day = { date: d.date, dow: d.dow, isToday: i === 0, nowMin: now.min };
+    const r = i === 0 ? radar : null;
+    const drop = makeDropoff(fc, learned, day, r);
+    const endT = endTime(d.date, d.dow);
+    const pick = makePickup(fc, learned, day, r, toMin(endT.time));
+    const [dd, mm] = [d.date.slice(8), d.date.slice(5, 7)];
+    const name = i === 0 ? 'היום' : i === 1 ? 'מחר' : `יום ${DAY_NAMES[d.dow]}`;
+    const trip = (p, label, [title, sub], passed) => {
+      const o = p.outfit;
+      return `<div class="week-trip" data-kind="${p.kind}"${passed ? ' style="opacity:.5"' : ''}>
+        <span class="ic">${ICON[p.kind]}</span>
+        <b>${label}: ${title}</b>
+        <span class="sub">${sub}</span>
+        ${o ? `<span class="wear">👕 ${o.temp}° (מרגיש ${o.feels}°): ${o.items.join(' · ')}</span>` : ''}
+      </div>`;
+    };
+    const dropDone = i === 0 && now.min >= toMin(settings.arrive);
+    const pickDone = i === 0 && now.min >= pick.homeFrom + settings.walkMin;
+    html += `<div class="week-day"><h3>${name} · ${dd}.${mm}</h3>
+      ${trip(drop, '🌅 בוקר', dropoffText(drop), dropDone)}
+      ${trip(pick, `🏡 איסוף (סיום ${endT.time})`, pickupText(pick), pickDone)}
+    </div>`;
+  }
+  box.innerHTML = html || '<div class="muted">אין ימי גן בשבוע הקרוב</div>';
+}
 $('#refresh').addEventListener('click', () => safeRefresh(true));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) safeRefresh(); });
 setInterval(() => safeRefresh(true), 5 * 60 * 1000);
