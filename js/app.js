@@ -3,7 +3,7 @@ import { getForecast } from './weather.js';
 import { getRadar, drawRadarMap } from './radar.js';
 import { makeDropoff, makePickup, LEVEL, toMin, toHHMM } from './plan.js';
 import { loadPlaces, savePlaces, updatePlaces, walkEstimate, applyLocation, routeLink } from './places.js';
-import { CHOICES, loadFeedback, addFeedback, removeFeedback, learnCarMmH, wetSurprises } from './learn.js';
+import { CHOICES, loadFeedback, addFeedback, removeFeedback, learnCarMmH, wetSurprises, setLate, learnExtra } from './learn.js';
 
 // ---------- import from a partner's share link (#import=...) ----------
 const enc = obj => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(obj))))
@@ -112,7 +112,7 @@ function renderTrip(el, plan, day) {
     : `${day.label} · סיום ${toHHMM(plan.endMin)}`;
   el.querySelector('.big-icon').textContent = ICON[plan.kind];
   el.querySelector('.title').textContent = title;
-  el.querySelector('.sub').textContent = sub;
+  el.querySelector('.sub').textContent = sub + (plan.extra ? ` · כולל ${plan.extra} דק׳ נוספות שלמדנו` : '');
 
   const tl = el.querySelector('.timeline');
   tl.innerHTML = '';
@@ -186,9 +186,10 @@ async function refresh(force = true) {
   // Drop-off is "done" once we should have arrived; pickup once we're home.
   const dDay = nextDay(() => toMin(settings.arrive));
   const pDay = nextDay((date, dow) => toMin(endTime(date, dow).time) + settings.pickupWaitMin + settings.pickupMin + settings.walkMin);
-  const drop = makeDropoff(fc, settings, dDay, dDay.isToday ? radar : null);
+  const learned = { ...settings, extra: learnExtra() };
+  const drop = makeDropoff(fc, learned, dDay, dDay.isToday ? radar : null);
   const end = toMin(endTime(pDay.date, pDay.dow).time);
-  const pick = makePickup(fc, settings, pDay, pDay.isToday ? radar : null, end);
+  const pick = makePickup(fc, learned, pDay, pDay.isToday ? radar : null, end);
 
   // The trip that comes first goes on top.
   const dropFirst = dDay.date < pDay.date || (dDay.date === pDay.date);
@@ -287,11 +288,24 @@ function renderFeedback() {
   const parts = [];
   if (mine) parts.push(`נשמר ✓ · גשם בפועל באותה שעה: ${mine.mmh == null ? 'לא ידוע' : mine.mmh.toFixed(1) + ' מ״מ לשעה'}` +
     ` · <button class="link-btn" id="fb-undo">ביטול</button>`);
+  if (mine) {
+    const opts = [[0, 'בזמן ✓'], [5, '5'], [10, '10'], [15, '15+']];
+    parts.push(`${fbTrip === 'dropoff' ? 'הגענו לגן' : 'הגענו לאיסוף'}: ` + opts.map(([m, t]) =>
+      `<button class="late ${mine.lateMin === m ? 'on' : ''}" data-late="${m}">${m ? `איחור ${t} דק׳` : t}</button>`).join(' '));
+  }
   if (learned != null) parts.push(`למדנו: רכב מגשם של ${learned} מ״מ לשעה ומעלה`);
+  const ex = learnExtra()[fbTrip];
+  for (const [mode, name] of [['walk', 'ברגל'], ['car', 'ברכב']]) {
+    if (ex[mode]) parts.push(`למדנו: בימים ${name} לצאת ${ex[mode]} דק׳ מוקדם יותר`);
+  }
   const wet = wetSurprises();
   if (wet) parts.push(`נרטבתם ${wet} פעמים בלי אזהרה — כדאי להסתכל על המכ״ם לפני היציאה`);
   $('#fb-status').innerHTML = parts.join('<br>');
   $('#fb-undo')?.addEventListener('click', () => { removeFeedback(today, fbTrip); afterLearn(); });
+  document.querySelectorAll('#fb-status .late').forEach(b => b.addEventListener('click', () => {
+    setLate(today, fbTrip, Number(b.dataset.late));
+    afterLearn();
+  }));
 }
 
 function afterLearn() {

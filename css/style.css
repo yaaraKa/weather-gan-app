@@ -83,3 +83,5 @@ h3 { margin: 6px 0 0; font-size: 15px; color: var(--accent); }
 .fb-choices button { text-align: start; background: color-mix(in srgb, var(--accent) 8%, transparent); color: inherit; border: 1px solid #8884; border-radius: 12px; padding: 10px 12px; font-size: 16px; cursor: pointer; }
 .fb-choices button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); font-weight: 600; }
 #fb-status { margin-top: 8px; }
+.late { border: 1px solid #8886; background: transparent; color: inherit; border-radius: 999px; padding: 3px 10px; font-size: 14px; margin: 4px 2px 0; cursor: pointer; }
+.late.on { background: var(--accent); color: var(--card); border-color: var(--accent); }

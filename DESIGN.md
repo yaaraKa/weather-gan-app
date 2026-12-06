@@ -84,6 +84,8 @@ A small card with three answers for the morning or the pickup:
 - 🚶 We walked and got wet
 - 🚗 We took the car, the rain was too much
 
+After answering, a second row asks **"arrived: on time / 5 / 10 / 15+ minutes late"**. The app learns extra minutes separately for walk days and car days (average of the last 5 answers of that kind), and leaves that much earlier from then on. Example: on 6 Dec 2026 you took the car and arrived at 08:05–08:10, so car mornings now say leave at 07:35 instead of 07:45. Walking mornings stay as they were.
+
 Each answer is saved with how hard it **really** rained at that time (Open-Meteo's observed-weather archive). From the answers the app learns the rain amount (mm/hour) from which you prefer the car, and uses it from then on. Example: on Sunday 6 Dec 2026 you took the car at 1.4 mm/hour, so the app now suggests the car from 1.4 mm/hour. "Walked and got wet" answers are counted, and the app reminds you to look at the radar if it keeps happening.
 
 ### D. Sharing between the two of us

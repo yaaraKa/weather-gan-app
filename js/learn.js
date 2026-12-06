@@ -50,6 +50,31 @@ export async function addFeedback({ date, trip, minute, choice, radarOverUs }) {
   return list;
 }
 
+// "We arrived N minutes late" for that day's trip (0 = on time).
+export function setLate(date, trip, lateMin) {
+  const list = loadFeedback();
+  const f = list.find(x => x.date === date && x.trip === trip);
+  if (!f) return false;
+  f.lateMin = lateMin;
+  saveFeedback(list);
+  return true;
+}
+
+// Extra minutes to leave earlier, learned separately for walk days and car days:
+// the average lateness of the last 5 answers of that kind (on time counts as 0).
+export function learnExtra(list = loadFeedback()) {
+  const out = {};
+  for (const trip of ['dropoff', 'pickup']) {
+    out[trip] = {};
+    for (const mode of ['walk', 'car']) {
+      const recent = list.filter(f => f.trip === trip && f.lateMin != null && !!CHOICES[f.choice]?.car === (mode === 'car')).slice(-5);
+      const avg = recent.length ? recent.reduce((a, f) => a + f.lateMin, 0) / recent.length : 0;
+      out[trip][mode] = avg >= 2 ? Math.round(avg) : 0;
+    }
+  }
+  return out;
+}
+
 export function removeFeedback(date, trip) {
   saveFeedback(loadFeedback().filter(f => !(f.date === date && f.trip === trip)));
 }
