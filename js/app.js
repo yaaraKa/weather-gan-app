@@ -385,12 +385,12 @@ function shareMessage() {
   const data = { settings, places, feedback: loadFeedback(), endOverrides: overrides };
   const url = `${location.origin}${location.pathname}#import=${enc(data)}`;
   const text = 'ההגדרות שלנו ב-DryLaGan.\nבאייפון: להעתיק את כל ההודעה, לפתוח את DryLaGan ממסך הבית → ⚙️ → "הדבקת קישור שיתוף" → ייבוא.\nבאנדרואיד: פשוט לפתוח את הקישור.';
-  return { text, url, full: `${text}\n${url}` };
+  return { text, url, full: url }; // only the link: one long-press → "Copy link"
 }
 $('#share').addEventListener('click', async () => {
   const m = shareMessage();
   try {
-    if (navigator.share) await navigator.share({ title: 'DryLaGan', text: m.full });
+    if (navigator.share) await navigator.share({ url: m.url });
     else await copyShare();
   } catch { /* cancelled */ }
 });
