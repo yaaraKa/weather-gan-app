@@ -364,7 +364,7 @@ $('#share').addEventListener('click', async () => {
   const data = { settings, places, feedback: loadFeedback(), endOverrides: overrides };
   const url = `${location.origin}${location.pathname}#import=${enc(data)}`;
   try {
-    if (navigator.share) await navigator.share({ title: 'DryGan', text: 'ההגדרות שלנו ב-DryGan', url });
+    if (navigator.share) await navigator.share({ title: 'DryLaGan', text: 'ההגדרות שלנו ב-DryLaGan', url });
     else { await navigator.clipboard.writeText(url); alert('הקישור הועתק — שלחו אותו בוואטסאפ'); }
   } catch { /* cancelled */ }
 });

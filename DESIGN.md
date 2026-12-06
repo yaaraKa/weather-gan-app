@@ -1,4 +1,4 @@
-# DryGan: design
+# DryLaGan: design
 
 A small phone app for the two of us: get our toddler twins to the gan **on time and dry**.
 

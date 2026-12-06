@@ -1,6 +1,6 @@
 {
-  "name": "DryGan",
-  "short_name": "DryGan",
+  "name": "DryLaGan",
+  "short_name": "DryLaGan",
   "lang": "he",
   "dir": "rtl",
   "start_url": "./",
