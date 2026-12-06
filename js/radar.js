@@ -89,6 +89,10 @@ export async function getRadar() {
     overUs: distKm !== null && distKm <= RADAR.overUsKm,
     nearby: distKm !== null && distKm <= RADAR.nearbyKm,
     approaching: distKm !== null && (distKm30 === null || distKm < distKm30 - 2),
+    // Minutes until the nearest rain could reach us. Rain cells here move up to
+    // ~40 km/h; we take a safety margin. No rain within 25 km → about 30 minutes.
+    clearMin: distKm === null ? 30 : distKm <= RADAR.overUsKm ? 0 : Math.round(distKm / 40 * 60 * (distKm30 !== null && distKm < distKm30 - 2 ? 0.6 : 0.8)),
+    fresh: Date.now() - now.time * 1000 <= 25 * 60000, // an old picture can't be trusted
     host: meta.host,
     frames: past.slice(-6),
     size,

@@ -141,6 +141,9 @@ function renderTrip(el, plan, day) {
   const w = plan.walk;
   const why = [`בזמן ההליכה (${toHHMM(plan.walkFrom)}): ${LEVEL_TEXT[w.level]}, ${w.mm.toFixed(1)} מ״מ ברבע שעה, סיכוי ${w.prob}%`];
   if (w.modelsTotal) why.push(`${w.modelsWet} מתוך ${w.modelsTotal} מודלים צופים גשם בשעה הזו`);
+  if (w.radarNote === 'clear') why.unshift('📡 המכ״ם: אין גשם קרוב שיגיע עד אז — גובר על התחזית');
+  if (w.radarNote === 'over') why.unshift('📡 המכ״ם: יורד גשם מעלינו עכשיו');
+  if (w.radarNote === 'near') why.unshift('📡 המכ״ם: גשם מתקרב');
   el.querySelector('.why').innerHTML = why.map(x => `<li>${x}</li>`).join('');
 
   const link = routeLink(places, plan.trip === 'dropoff');
@@ -158,12 +161,21 @@ function renderEndChips(el, day) {
   box.hidden = false;
   const current = endTime(day.date, day.dow);
   const options = [...new Set([settings.endRegular, settings.endCamp, settings.endFriday])];
-  box.innerHTML = `<span>סיום ${day.label}:</span>` + options.map(t =>
+  const now = israelNow();
+  // Today was changed by mistake and the card moved to tomorrow: offer to undo it here.
+  const undoToday = day.date !== now.date && overrides[now.date]
+    ? `<button data-undo="1" class="on">↺ ביטול השינוי של היום (${overrides[now.date]})</button>` : '';
+  box.innerHTML = undoToday + `<span>סיום ${day.label}:</span>` + options.map(t =>
     `<button data-t="${t}" class="${t === current.time ? 'on' : ''}">${t}</button>`).join('') +
     (overrides[day.date] ? '<button data-t="" title="חזרה לברירת המחדל">↺</button>' : '');
   box.onclick = e => {
-    const t = e.target.dataset?.t;
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.undo) { delete overrides[now.date]; saveOverrides(); safeRefresh(); return; }
+    const t = b.dataset.t;
     if (t === undefined) return;
+    if (t && day.isToday && now.min >= toMin(t) + settings.pickupWaitMin + settings.pickupMin + settings.walkMin &&
+        !confirm(`${t} כבר עבר — האיסוף של היום יסומן כגמור והכרטיס יעבור למחר. להמשיך?`)) return;
     if (t) overrides[day.date] = t; else delete overrides[day.date];
     saveOverrides();
     safeRefresh();

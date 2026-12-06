@@ -23,15 +23,22 @@ export function rateSlot(fc, date, min, ctx = {}) {
   if (mm >= RAIN.heavyMm || (h.mm ?? 0) >= RAIN.heavyMm * 4) level = LEVEL.HEAVY;
   if (mm >= RAIN.extremeMm || (h.mm ?? 0) >= RAIN.extremeMm * 4 || h.code >= 95) level = LEVEL.EXTREME;
 
-  // Radar wins for the near future.
+  // Radar wins for the near future: it shows where the rain really is now.
   const r = ctx.radar;
-  if (r && ctx.minutesAhead != null && ctx.minutesAhead <= 45) {
-    if (r.overUs && level < LEVEL.RAIN) level = LEVEL.RAIN;
-    else if (r.nearby && r.approaching && level < LEVEL.MAYBE) level = LEVEL.MAYBE;
-    else if (!r.nearby && ctx.minutesAhead <= 20 && level === LEVEL.RAIN && mm < RAIN.heavyMm) level = LEVEL.MAYBE;
+  let radarNote = null;
+  if (r && ctx.minutesAhead != null && ctx.minutesAhead <= 45 && r.fresh) {
+    if (r.overUs) { if (level < LEVEL.RAIN) level = LEVEL.RAIN; radarNote = 'over'; }
+    else if (ctx.minutesAhead <= r.clearMin) {
+      // No rain close enough to reach us by then: trust the radar over the models.
+      // Very heavy forecasts keep a "maybe" (showers can form on the spot).
+      level = level >= LEVEL.HEAVY ? LEVEL.MAYBE : LEVEL.DRY;
+      radarNote = 'clear';
+    } else if (r.nearby && r.approaching && level < LEVEL.MAYBE) { level = LEVEL.MAYBE; radarNote = 'near'; }
+    else if (!r.nearby && level === LEVEL.RAIN) { level = LEVEL.MAYBE; radarNote = 'clear'; }
   }
   const mmh = Math.max(mm * 4, h.mm ?? 0); // rain rate, mm per hour
-  return { level, mm, mmh, prob: h.prob, modelsWet, modelsTotal, storm: h.code >= 95 };
+  if (radarNote === 'clear') return { level, mm, mmh: 0, prob: h.prob, modelsWet, modelsTotal, storm: false, radarNote };
+  return { level, mm, mmh, prob: h.prob, modelsWet, modelsTotal, storm: h.code >= 95, radarNote };
 }
 
 // The whole walk: worst slot between leaving and arriving.
@@ -42,6 +49,7 @@ function rateWalk(fc, date, leave, walkMin, ctxFor) {
     if (!worst || s.level > worst.level) worst = { ...s };
     worst.maxMmh = Math.max(worst.maxMmh ?? 0, s.mmh);
     worst.storm = worst.storm || s.storm;
+    worst.radarNote = worst.radarNote ?? s.radarNote;
   }
   return worst;
 }
