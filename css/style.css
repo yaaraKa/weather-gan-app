@@ -122,3 +122,13 @@ footer { background: color-mix(in srgb, var(--card) 70%, transparent); border-ra
 .x-btn:focus { outline: none; }
 .x-btn:focus-visible { outline: 2px solid var(--accent); }
 #week { padding-bottom: 16px; }
+/* Screens start below the iPhone status bar / notch and end above the home bar. */
+dialog {
+  --safe-h: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40px);
+  margin-top: calc(env(safe-area-inset-top) + 20px); margin-bottom: auto;
+  max-height: var(--safe-h);
+}
+@supports (height: 100dvh) {
+  dialog { --safe-h: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40px); }
+}
+dialog #settings-form, dialog .dlg-scroll { max-height: var(--safe-h); }
