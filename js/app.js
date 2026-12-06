@@ -262,7 +262,7 @@ function openSettings() {
   showEstimate();
   $('#share-text').hidden = true;
   $('#copy-share').textContent = '📋 להעתיק את הקישור (ואז להדביק בוואטסאפ)';
-  $('#settings').showModal();
+  showScreen('settings');
 }
 
 $('#settings-form').addEventListener('submit', e => {
@@ -435,7 +435,15 @@ $('#paste-import').addEventListener('click', async () => {
 });
 
 // ---------- burger menu and its screens ----------
-$('#open-menu').addEventListener('click', () => $('#menu').showModal());
+// Opens a screen at its top (not where it was last time, not at the first field).
+function showScreen(id) {
+  const d = document.getElementById(id);
+  const scroller = d.querySelector('#settings-form, .dlg-scroll');
+  d.showModal();
+  const top = () => { scroller.scrollTop = 0; };
+  top(); requestAnimationFrame(top); setTimeout(top, 50);
+}
+$('#open-menu').addEventListener('click', () => showScreen('menu'));
 const OPENERS = { settings: openSettings, 'week-screen': openWeek, 'radar-screen': openRadar };
 $('#menu').addEventListener('click', e => {
   const id = e.target.closest('[data-open]')?.dataset.open;
@@ -449,13 +457,13 @@ for (const d of document.querySelectorAll('dialog')) {
 }
 
 function openRadar() {
-  $('#radar-screen').showModal();
+  showScreen('radar-screen');
   renderRadar(radar);
 }
 
 function openWeek() {
-  $('#week-screen').showModal();
   renderWeek();
+  showScreen('week-screen');
 }
 
 // Every gan day of the coming week: when to leave, pickup and what to wear.

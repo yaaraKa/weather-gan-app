@@ -78,7 +78,7 @@
 
   <dialog id="menu" class="menu">
     <div class="dlg-scroll">
-      <div class="dlg-head"><h2>תפריט</h2><button type="button" class="x-btn" data-close aria-label="סגירה">✕</button></div>
+      <div class="dlg-head"><h2>תפריט</h2><button type="button" class="x-btn" data-close autofocus aria-label="סגירה">✕</button></div>
       <button type="button" class="menu-item" data-open="week-screen">📅 תחזית לשבוע<span>יציאה, איסוף ובגדים לכל יום</span></button>
       <button type="button" class="menu-item" data-open="radar-screen">📡 מכ״ם גשם<span>איפה הגשם עכשיו</span></button>
       <button type="button" class="menu-item" data-open="settings">⚙️ הגדרות<span>כתובות, שעות, שיתוף</span></button>
@@ -87,7 +87,7 @@
 
   <dialog id="week-screen">
     <div class="dlg-scroll">
-      <div class="dlg-head"><h2>📅 השבוע</h2><button type="button" class="x-btn" data-close aria-label="סגירה">✕</button></div>
+      <div class="dlg-head"><h2>📅 השבוע</h2><button type="button" class="x-btn" data-close autofocus aria-label="סגירה">✕</button></div>
       <div class="tiny">ככל שהיום רחוק יותר התחזית פחות מדויקת. לפני היציאה — לבדוק במסך הראשי (שם גם המכ״ם).</div>
       <div id="week"></div>
     </div>
@@ -95,7 +95,7 @@
 
   <dialog id="radar-screen">
     <div class="dlg-scroll">
-      <div class="dlg-head"><h2>📡 מכ״ם גשם</h2><button type="button" class="x-btn" data-close aria-label="סגירה">✕</button></div>
+      <div class="dlg-head"><h2>📡 מכ״ם גשם</h2><button type="button" class="x-btn" data-close autofocus aria-label="סגירה">✕</button></div>
       <div id="radar-text" class="muted">טוען…</div>
       <canvas id="radar-map" class="radar-map" aria-label="מפת מכ״ם"></canvas>
       <div class="tiny">
@@ -110,7 +110,7 @@
     <form id="settings-form" method="dialog">
       <div class="dlg-head">
         <h2>הגדרות</h2>
-        <button type="button" class="x-btn" data-close aria-label="סגירה">✕</button>
+        <button type="button" class="x-btn" data-close autofocus aria-label="סגירה">✕</button>
       </div>
       <h3>כתובות</h3>
       <div class="tiny">נשמרות רק בטלפון הזה. משמשות לתחזית מדויקת לבית, להערכת זמן ההליכה ולמסלול במפה.</div>
